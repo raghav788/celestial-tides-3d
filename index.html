@@ -1,0 +1,3391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Celestial Tides — Sun, Earth, Moon &amp; Sea Tides 3D Simulation</title>
+  <style>
+    :root {
+      --bg-deep: #050814;
+      --bg-panel: rgba(10, 16, 34, 0.78);
+      --bg-panel-solid: #0b1226;
+      --border-subtle: rgba(120, 175, 255, 0.2);
+      --border-glow: rgba(56, 189, 248, 0.55);
+      --text-main: #eef4ff;
+      --text-muted: #93a7cb;
+      --accent-cyan: #38bdf8;
+      --accent-teal: #2dd4bf;
+      --accent-gold: #fbbf24;
+      --accent-amber: #f97316;
+      --accent-crimson: #ef4444;
+      --accent-violet: #a78bfa;
+      --radius: 12px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* Main App Shell */
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Top Navigation & Preset Bar */
+    #topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: rgba(7, 11, 25, 0.92);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(12px);
+      z-index: 30;
+      flex-wrap: wrap;
+      min-height: 52px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+
+    .brand-orb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 32%, #fde047, #f59e0b 55%, #b45309);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.65);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #f8fafc;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: block;
+      margin-top: -1px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .seg-control {
+      display: inline-flex;
+      background: rgba(15, 23, 48, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-main);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .seg-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(45, 212, 191, 0.22));
+      color: #ffffff;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    /* Preset Buttons */
+    .presets-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border-subtle);
+      background: rgba(17, 26, 52, 0.75);
+      color: #dbeafe;
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.16);
+      transform: translateY(-1px);
+    }
+
+    .preset-btn.active-preset {
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.24);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.22);
+    }
+
+    .preset-btn.eclipse-solar:hover,
+    .preset-btn.eclipse-solar.active-preset {
+      border-color: var(--accent-gold);
+      background: rgba(251, 191, 36, 0.2);
+      color: #fef3c7;
+    }
+
+    .preset-btn.eclipse-lunar:hover,
+    .preset-btn.eclipse-lunar.active-preset {
+      border-color: var(--accent-crimson);
+      background: rgba(239, 68, 68, 0.2);
+      color: #fee2e2;
+    }
+
+    .perigee-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 48, 0.7);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .perigee-toggle input {
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+    }
+
+    .perigee-toggle.checked {
+      color: var(--accent-teal);
+      border-color: rgba(45, 212, 191, 0.5);
+      background: rgba(45, 212, 191, 0.12);
+    }
+
+    .play-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-play {
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.35), rgba(45, 212, 191, 0.25));
+      color: #fff;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.16s ease;
+      min-width: 78px;
+      justify-content: center;
+    }
+
+    .btn-play:hover {
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+    }
+
+    .btn-play.paused {
+      border-color: rgba(251, 191, 36, 0.5);
+      background: rgba(245, 158, 11, 0.2);
+      color: #fde68a;
+    }
+
+    .speed-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      background: rgba(15, 23, 48, 0.8);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 3px 8px;
+    }
+
+    .speed-chip input[type="range"] {
+      width: 62px;
+    }
+
+    /* Main Split/Full Workspace */
+    #workspace {
+      flex: 1;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .viewport-pane {
+      position: relative;
+      flex: 1 1 50%;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      background: #030612;
+    }
+
+    .viewport-pane.hidden {
+      display: none !important;
+    }
+
+    .viewport-pane.full {
+      flex: 1 1 100% !important;
+    }
+
+    .canvas-host {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    .canvas-host canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    #splitter {
+      width: 6px;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.18), rgba(45, 212, 191, 0.35), rgba(56, 189, 248, 0.18));
+      border-left: 1px solid rgba(148, 163, 184, 0.2);
+      border-right: 1px solid rgba(148, 163, 184, 0.2);
+      cursor: col-resize;
+      position: relative;
+      z-index: 15;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+
+    #splitter:hover, #splitter.dragging {
+      background: rgba(56, 189, 248, 0.65);
+    }
+
+    #splitter.hidden {
+      display: none !important;
+    }
+
+    /* Viewport Corner Labels & Controls */
+    .pane-header {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .pane-badge {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(8, 13, 30, 0.72);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(8px);
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .dot-space { background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan); }
+    .dot-coast { background: var(--accent-teal); box-shadow: 0 0 8px var(--accent-teal); }
+
+    .pane-expand-btn {
+      pointer-events: auto;
+      border: 1px solid var(--border-subtle);
+      background: rgba(8, 13, 30, 0.72);
+      color: var(--text-muted);
+      backdrop-filter: blur(8px);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pane-expand-btn:hover {
+      color: #fff;
+      border-color: var(--accent-cyan);
+    }
+
+    /* Floating Interactive Drag Hint in Space View */
+    #drag-hint {
+      position: absolute;
+      top: 46px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(11, 18, 38, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: #bae6fd;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+      z-index: 12;
+      white-space: nowrap;
+    }
+
+    #drag-hint.visible {
+      opacity: 1;
+    }
+
+    /* Space Legend Pill */
+    #space-legend {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(8, 13, 30, 0.74);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(8px);
+      font-size: 0.69rem;
+      color: var(--text-muted);
+      z-index: 10;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+    }
+
+    /* Coastal Floating Water Pill */
+    #coastal-mini-pill {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      background: rgba(8, 13, 30, 0.76);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(8px);
+      font-size: 0.73rem;
+      color: var(--text-main);
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Overlay Collapsible Side Panels */
+    .floating-panel {
+      position: absolute;
+      z-index: 20;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      transition: transform 0.24s ease, opacity 0.2s ease;
+    }
+
+    /* Left Panel: Celestial Controls */
+    #panel-controls {
+      bottom: 14px;
+      left: 14px;
+      width: 286px;
+      max-height: calc(100% - 70px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    #panel-controls.collapsed .panel-body {
+      display: none;
+    }
+
+    #panel-controls.collapsed {
+      width: auto;
+    }
+
+    /* Right Panel: Live Telemetry & Moon Phase */
+    #panel-telemetry {
+      top: 52px;
+      right: 14px;
+      width: 316px;
+      max-height: calc(100% - 110px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    #panel-telemetry.collapsed .panel-body {
+      display: none;
+    }
+
+    #panel-telemetry.collapsed {
+      width: auto;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      cursor: pointer;
+    }
+
+    .floating-panel.collapsed .panel-header {
+      border-bottom: none;
+    }
+
+    .panel-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .collapse-icon {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+    }
+
+    .floating-panel.collapsed .collapse-icon {
+      transform: rotate(180deg);
+    }
+
+    .panel-body {
+      padding: 10px 12px 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-body::-webkit-scrollbar {
+      width: 5px;
+    }
+    .panel-body::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 4px;
+    }
+
+    /* Slider Rows */
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-label-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+    }
+
+    .control-name {
+      color: #dbeafe;
+      font-weight: 600;
+    }
+
+    .control-val {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--accent-cyan);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .mini-snap-btn {
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(30, 41, 59, 0.8);
+      color: #cbd5e1;
+      font-size: 0.65rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .mini-snap-btn:hover {
+      border-color: var(--accent-cyan);
+      color: #fff;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.24);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      border: 2px solid #0b1226;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      border: 2px solid #0b1226;
+      cursor: pointer;
+    }
+
+    .tip-note {
+      font-size: 0.69rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+      padding-top: 4px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    /* Eclipse Warning Banner */
+    #eclipse-alert {
+      display: none;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      align-items: center;
+      gap: 7px;
+      animation: pulseGlow 1.8s infinite ease-in-out;
+    }
+
+    #eclipse-alert.solar {
+      display: flex;
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid rgba(251, 191, 36, 0.65);
+      color: #fef3c7;
+    }
+
+    #eclipse-alert.lunar {
+      display: flex;
+      background: rgba(220, 38, 38, 0.22);
+      border: 1px solid rgba(248, 113, 113, 0.65);
+      color: #fee2e2;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.92; }
+      50% { opacity: 1; box-shadow: 0 0 14px rgba(251, 191, 36, 0.35); }
+    }
+
+    /* Moon Phase Viewer */
+    .moon-widget {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(5, 9, 22, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    #moon-phase-canvas {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: #02040b;
+      box-shadow: 0 0 14px rgba(148, 163, 184, 0.15);
+    }
+
+    .moon-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .moon-phase-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .moon-illum {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--accent-cyan);
+    }
+
+    .moon-dist-tag {
+      font-size: 0.69rem;
+      color: var(--text-muted);
+    }
+
+    /* Telemetry Grid */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .stat-card {
+      background: rgba(6, 11, 26, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+
+    .stat-card.wide {
+      grid-column: span 2;
+    }
+
+    .stat-label {
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+
+    .stat-value.mono {
+      font-family: var(--font-mono);
+    }
+
+    .tide-badge-high { color: #38bdf8; }
+    .tide-badge-low { color: #94a3b8; }
+    .tide-badge-rising { color: #2dd4bf; }
+    .tide-badge-falling { color: #fbbf24; }
+
+    /* Water Level & Wave Surge Meter */
+    .gauge-block {
+      background: rgba(6, 11, 26, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 8px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .gauge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.74rem;
+    }
+
+    .meter-track {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0ea5e9, #2dd4bf, #fde047);
+      transition: width 0.08s linear;
+    }
+
+    .meter-zero-tick {
+      position: absolute;
+      left: 37.5%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .explanation-box {
+      font-size: 0.74rem;
+      line-height: 1.4;
+      color: #dbeafe;
+      background: rgba(14, 165, 233, 0.1);
+      border-left: 3px solid var(--accent-cyan);
+      padding: 7px 9px;
+      border-radius: 0 7px 7px 0;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 1180px) {
+      #panel-controls { width: 256px; }
+      #panel-telemetry { width: 278px; }
+      #space-legend { display: none; }
+    }
+
+    @media (max-width: 820px) {
+      #workspace.split-mode {
+        flex-direction: column;
+      }
+      #workspace.split-mode #splitter {
+        width: 100%;
+        height: 6px;
+        cursor: row-resize;
+      }
+      #panel-controls {
+        left: 8px;
+        top: 50px;
+        bottom: auto;
+        width: 240px;
+        max-height: calc(50% - 58px);
+      }
+      #panel-telemetry {
+        right: 8px;
+        top: auto;
+        bottom: 48px;
+        width: 260px;
+        max-height: calc(50% - 58px);
+      }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP NAVIGATION & QUICK-ACTION PRESETS -->
+  <header id="topbar">
+    <div class="brand">
+      <div class="brand-orb" aria-hidden="true"></div>
+      <div>
+        <span class="brand-title">Celestial Tides 3D</span>
+        <span class="brand-sub">Sun • Earth • Moon • Coastal Ocean Physics</span>
+      </div>
+    </div>
+
+    <!-- Dual-Interface Mode Switcher -->
+    <div class="toolbar-group">
+      <div class="seg-control" role="group" aria-label="View Mode">
+        <button class="seg-btn active" data-mode="split" id="btn-mode-split">Split-Screen</button>
+        <button class="seg-btn" data-mode="space" id="btn-mode-space">Orbital Space</button>
+        <button class="seg-btn" data-mode="coastal" id="btn-mode-coastal">Coastal Ocean</button>
+      </div>
+    </div>
+
+    <!-- Quick-Action Presets -->
+    <div class="presets-bar" role="group" aria-label="Tidal & Eclipse Presets">
+      <button class="preset-btn" data-preset="high">High Tide</button>
+      <button class="preset-btn" data-preset="low">Low Tide</button>
+      <button class="preset-btn" data-preset="spring">Spring Tide</button>
+      <button class="preset-btn" data-preset="neap">Neap Tide</button>
+      <button class="preset-btn eclipse-solar" data-preset="solarEclipse">&#9737; Solar Eclipse</button>
+      <button class="preset-btn eclipse-lunar" data-preset="lunarEclipse">&#9789; Lunar Eclipse</button>
+      <label class="perigee-toggle" id="perigee-label" title="Snap Moon to Perigee (Supermoon) for eclipse/tide amplification">
+        <input type="checkbox" id="chk-perigee" />
+        Perigee (Supermoon)
+      </label>
+    </div>
+
+    <!-- Playback & Speed -->
+    <div class="play-group">
+      <button class="btn-play" id="btn-play">&#10074;&#10074; Pause</button>
+      <div class="speed-chip">
+        <span>Speed</span>
+        <input type="range" id="rng-speed" min="0.1" max="5.0" step="0.1" value="1.0" />
+        <span id="val-speed" style="font-family: var(--font-mono); min-width: 28px;">1.0x</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- DUAL-INTERFACE 3D WORKSPACE -->
+  <main id="workspace" class="split-mode">
+    <!-- INTERFACE 1: ORBITAL SPACE VIEW -->
+    <section id="pane-space" class="viewport-pane">
+      <div class="pane-header">
+        <div class="pane-badge">
+          <span class="dot dot-space"></span>
+          <span>Interface 1: Orbital Space View</span>
+        </div>
+        <button class="pane-expand-btn" id="btn-expand-space" title="Toggle Full-Screen Space View">&#x26F6; Full Screen</button>
+      </div>
+      <div id="drag-hint">Drag Sun, Moon, or Earth to manipulate</div>
+      <div class="canvas-host" id="host-space"></div>
+      <div id="space-legend">
+        <span class="legend-item"><span class="swatch" style="background: rgba(56,189,248,0.7);"></span>3D Tidal Bulge</span>
+        <span class="legend-item"><span class="swatch" style="background: #2dd4bf;"></span>Coastline Pin</span>
+        <span class="legend-item"><span class="swatch" style="background: #818cf8;"></span>Lunar Pull</span>
+        <span class="legend-item"><span class="swatch" style="background: #fbbf24;"></span>Solar Pull</span>
+      </div>
+    </section>
+
+    <div id="splitter" title="Drag to resize split views"></div>
+
+    <!-- INTERFACE 2: COASTAL OCEAN & SEA WAVES VIEW -->
+    <section id="pane-coastal" class="viewport-pane">
+      <div class="pane-header">
+        <div class="pane-badge">
+          <span class="dot dot-coast"></span>
+          <span>Interface 2: Coastal Ocean &amp; Sea Waves</span>
+        </div>
+        <button class="pane-expand-btn" id="btn-expand-coastal" title="Toggle Full-Screen Coastal View">&#x26F6; Full Screen</button>
+      </div>
+      <div class="canvas-host" id="host-coastal"></div>
+      <div id="coastal-mini-pill">
+        <span>Zoom &amp; orbit to water level</span>
+        <span style="color: var(--accent-cyan); font-family: var(--font-mono); font-weight: 700;" id="coastal-pill-level">+0.00 m</span>
+      </div>
+    </section>
+
+    <!-- COLLAPSIBLE LEFT PANEL: CELESTIAL CONTROLS -->
+    <aside id="panel-controls" class="floating-panel">
+      <div class="panel-header" id="toggle-controls">
+        <span class="panel-title">&#9881; Celestial Controls</span>
+        <span class="collapse-icon">&#9662;</span>
+      </div>
+      <div class="panel-body">
+        <div class="control-row">
+          <div class="control-label-line">
+            <span class="control-name">Moon Orbital Angle</span>
+            <span class="control-val" id="val-moon-angle">0.0&deg;</span>
+          </div>
+          <input type="range" id="rng-moon-angle" min="0" max="360" step="0.5" value="0" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label-line">
+            <span class="control-name">Moon Orbital Tilt</span>
+            <span class="control-val">
+              <span id="val-moon-tilt">0.0&deg;</span>
+              <button class="mini-snap-btn" id="btn-zero-tilt" title="Align to 0° ecliptic plane">0&deg;</button>
+            </span>
+          </div>
+          <input type="range" id="rng-moon-tilt" min="-5" max="5" step="0.1" value="0" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label-line">
+            <span class="control-name">Moon Distance</span>
+            <span class="control-val" id="val-moon-dist">384,400 km</span>
+          </div>
+          <input type="range" id="rng-moon-dist" min="9.5" max="14.0" step="0.05" value="11.5" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label-line">
+            <span class="control-name">Sun Position / Angle</span>
+            <span class="control-val" id="val-sun-angle">0.0&deg;</span>
+          </div>
+          <input type="range" id="rng-sun-angle" min="0" max="360" step="0.5" value="0" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label-line">
+            <span class="control-name">Earth Rotation (Coast Pin)</span>
+            <span class="control-val" id="val-earth-rot">0.0&deg;</span>
+          </div>
+          <input type="range" id="rng-earth-rot" min="0" max="360" step="0.5" value="0" />
+        </div>
+
+        <div class="tip-note">
+          <strong>Tip:</strong> Click &amp; drag the <strong>Sun</strong>, <strong>Moon</strong>, or <strong>Earth</strong> directly in 3D space, or scroll to zoom from deep space down to Earth&rsquo;s surface.
+        </div>
+      </div>
+    </aside>
+
+    <!-- COLLAPSIBLE RIGHT PANEL: LIVE TELEMETRY & MOON PHASE -->
+    <aside id="panel-telemetry" class="floating-panel">
+      <div class="panel-header" id="toggle-telemetry">
+        <span class="panel-title">&#127754; Live Tidal Telemetry</span>
+        <span class="collapse-icon">&#9662;</span>
+      </div>
+      <div class="panel-body">
+        <div id="eclipse-alert"></div>
+
+        <!-- Moon Phase Viewer Widget -->
+        <div class="moon-widget">
+          <canvas id="moon-phase-canvas" width="136" height="136"></canvas>
+          <div class="moon-meta">
+            <span style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Moon Phase Viewer</span>
+            <span class="moon-phase-name" id="hud-phase-name">New Moon</span>
+            <span class="moon-illum" id="hud-phase-illum">0% Illuminated</span>
+            <span class="moon-dist-tag" id="hud-dist-label">Mean Orbit (384,400 km)</span>
+          </div>
+        </div>
+
+        <!-- Key Telemetry Metrics -->
+        <div class="telemetry-grid">
+          <div class="stat-card">
+            <div class="stat-label">Tide State</div>
+            <div class="stat-value" id="hud-tide-state">High Tide</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Tide Type</div>
+            <div class="stat-value" id="hud-tide-type">Spring Tide</div>
+          </div>
+          <div class="stat-card wide">
+            <div class="stat-label">Sun&ndash;Earth&ndash;Moon Angle (3D)</div>
+            <div class="stat-value mono" id="hud-sem-angle">0.0&deg; (Aligned)</div>
+          </div>
+        </div>
+
+        <!-- Water Level & Wave Surge Gauge -->
+        <div class="gauge-block">
+          <div class="gauge-row">
+            <span style="color: var(--text-muted); font-weight: 600;">Water Level (vs MSL)</span>
+            <span style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-cyan);" id="hud-water-level">+0.00 m</span>
+          </div>
+          <div class="meter-track" title="Range: -1.5 m to +2.5 m">
+            <div class="meter-zero-tick" title="Mean Sea Level (0.0 m)"></div>
+            <div class="meter-fill" id="hud-level-bar" style="width: 50%;"></div>
+          </div>
+          <div class="gauge-row">
+            <span style="color: var(--text-muted); font-weight: 600;">Wave Surge Height</span>
+            <span style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-teal);" id="hud-wave-surge">0.80 m</span>
+          </div>
+        </div>
+
+        <!-- 1-Line Dynamic Physics Explanation -->
+        <div class="explanation-box" id="hud-explanation">
+          Sun &amp; Moon align to reinforce their gravitational pull, driving peak Spring Tides.
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- Three.js r147 UMD + OrbitControls (works cleanly over both file:// and http://) -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+(function () {
+  'use strict';
+
+  if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+    document.body.innerHTML = '<div style="padding:40px;color:#fff;font-family:sans-serif;">Failed to load Three.js from CDN. Please verify internet connectivity and reload.</div>';
+    return;
+  }
+
+  /* =========================================================================
+     1. SIMULATION CONSTANTS & STATE
+     ========================================================================= */
+  const SUN_ORBIT_RADIUS = 46.0;
+  const SUN_RADIUS = 3.6;
+  const EARTH_RADIUS = 2.0;
+  const MOON_RADIUS = 0.62;
+  const MOON_DIST_MIN = 9.5;   // Perigee (~356,500 km)
+  const MOON_DIST_MEAN = 11.5; // Mean (~384,400 km)
+  const MOON_DIST_MAX = 14.0;  // Apogee (~406,700 km)
+  const TILT_VISUAL_GAIN = 2.7; // Scales ±5° tilt visibly above/below Earth's shadow cone
+
+  const state = {
+    sunAngle: 35.0,       // degrees [0, 360)
+    moonAngle: 35.0,      // degrees [0, 360)
+    moonTilt: 2.2,        // degrees [-5, +5]
+    moonDist: 11.5,       // scene units [9.5, 14.0]
+    earthRotation: 35.0,  // degrees [0, 360)
+    playing: true,
+    speed: 1.0,
+    perigeeOption: false,
+    viewMode: 'split',    // 'split' | 'space' | 'coastal'
+    simTime: 0
+  };
+
+  let presetTween = null;
+
+  /* =========================================================================
+     2. DETERMINISTIC NOISE & PROCEDURAL CANVAS TEXTURES
+     ========================================================================= */
+  function hash2D(x, y) {
+    const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+    return n - Math.floor(n);
+  }
+
+  function valueNoise2D(x, y) {
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    const fx = x - ix;
+    const fy = y - iy;
+    const ux = fx * fx * (3.0 - 2.0 * fx);
+    const uy = fy * fy * (3.0 - 2.0 * fy);
+    const a = hash2D(ix, iy);
+    const b = hash2D(ix + 1, iy);
+    const c = hash2D(ix, iy + 1);
+    const d = hash2D(ix + 1, iy + 1);
+    return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+  }
+
+  function fbm2D(x, y, octaves) {
+    let v = 0.0;
+    let amp = 0.5;
+    let freq = 1.0;
+    for (let i = 0; i < octaves; i++) {
+      v += amp * valueNoise2D(x * freq, y * freq);
+      freq *= 2.03;
+      amp *= 0.5;
+    }
+    return v;
+  }
+
+  // Seamless spherical fbm by sampling 3D-like projection onto equirectangular coordinates
+  function sphereFbm(lon, lat, scale, octaves) {
+    const cx = Math.cos(lat) * Math.cos(lon) * scale + 13.7;
+    const cy = Math.sin(lat) * scale + 7.3;
+    const cz = Math.cos(lat) * Math.sin(lon) * scale + 21.1;
+    return 0.5 * fbm2D(cx + cz * 0.45, cy + cz * 0.35, octaves) +
+           0.5 * fbm2D(cz - cx * 0.35, cy * 1.15 - cx * 0.25, octaves);
+  }
+
+  function createEarthTextures() {
+    const w = 1024;
+    const h = 512;
+
+    const dayCanvas = document.createElement('canvas');
+    dayCanvas.width = w;
+    dayCanvas.height = h;
+    const dayCtx = dayCanvas.getContext('2d');
+    const dayImg = dayCtx.createImageData(w, h);
+
+    const nightCanvas = document.createElement('canvas');
+    nightCanvas.width = w;
+    nightCanvas.height = h;
+    const nightCtx = nightCanvas.getContext('2d');
+    const nightImg = nightCtx.createImageData(w, h);
+
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = w;
+    maskCanvas.height = h;
+    const maskCtx = maskCanvas.getContext('2d');
+    const maskImg = maskCtx.createImageData(w, h);
+
+    // Stylized continental centers (lon deg, lat deg, rx, ry, weight)
+    const blobs = [
+      [-100, 42, 30, 22, 0.46],  // North America
+      [-62, -16, 18, 25, 0.45],  // South America
+      [15, 48, 24, 15, 0.43],    // Europe
+      [20, 4, 24, 26, 0.46],     // Africa
+      [88, 44, 42, 24, 0.48],    // Asia
+      [134, -24, 18, 13, 0.42],  // Australia
+      [-42, 72, 16, 10, 0.41],   // Greenland
+      [0, -82, 180, 12, 0.55]    // Antarctica
+    ];
+
+    for (let py = 0; py < h; py++) {
+      const v = py / (h - 1);
+      const lat = (0.5 - v) * Math.PI;
+      const latDeg = lat * (180 / Math.PI);
+      const absLat = Math.abs(latDeg);
+
+      for (let px = 0; px < w; px++) {
+        const u = px / (w - 1);
+        const lon = (u - 0.5) * Math.PI * 2.0;
+        const lonDeg = lon * (180 / Math.PI);
+        const idx = (py * w + px) * 4;
+
+        let contBias = 0.0;
+        for (let b = 0; b < blobs.length; b++) {
+          const bl = blobs[b];
+          let dLon = Math.abs(lonDeg - bl[0]);
+          if (dLon > 180) dLon = 360 - dLon;
+          const dLat = latDeg - bl[1];
+          const d2 = (dLon / bl[2]) * (dLon / bl[2]) + (dLat / bl[3]) * (dLat / bl[3]);
+          if (d2 < 2.2) {
+            contBias += bl[4] * Math.exp(-d2 * 1.45);
+          }
+        }
+
+        const n1 = sphereFbm(lon, lat, 2.6, 5);
+        const nDetail = sphereFbm(lon, lat, 9.5, 4);
+        const elev = contBias * 0.72 + n1 * 0.52 + nDetail * 0.16 - 0.53;
+
+        const iceFactor = THREE.MathUtils.smoothstep(absLat + (n1 - 0.5) * 14.0, 67.0, 79.0);
+
+        let r, g, blCol, spec = 0, city = 0;
+
+        if (iceFactor > 0.55) {
+          // Polar ice
+          r = 228; g = 238; blCol = 248;
+          spec = 50;
+        } else if (elev < 0.0) {
+          // Ocean bathymetry
+          const depth = THREE.MathUtils.clamp(-elev * 4.5, 0.0, 1.0);
+          const shelf = 1.0 - THREE.MathUtils.smoothstep(-elev, 0.0, 0.09);
+          r = Math.round(10 + shelf * 18 + (1.0 - depth) * 10);
+          g = Math.round(38 + shelf * 68 + (1.0 - depth) * 32);
+          blCol = Math.round(92 + shelf * 72 + (1.0 - depth) * 58);
+          spec = 235;
+        } else {
+          // Land biomes
+          const hLand = THREE.MathUtils.clamp(elev * 3.0, 0.0, 1.0);
+          const aridity = THREE.MathUtils.smoothstep(28.0 - Math.abs(absLat - 24.0), 0.0, 22.0) * (0.4 + 0.6 * nDetail);
+          const mountain = THREE.MathUtils.smoothstep(hLand, 0.48, 0.88);
+
+          // Forest green to arid ochre
+          const lr = 38 * (1.0 - aridity) + 172 * aridity;
+          const lg = 104 * (1.0 - aridity) + 146 * aridity;
+          const lb = 48 * (1.0 - aridity) + 92 * aridity;
+
+          r = Math.round(lr * (1.0 - mountain) + 165 * mountain);
+          g = Math.round(lg * (1.0 - mountain) + 162 * mountain);
+          blCol = Math.round(lb * (1.0 - mountain) + 158 * mountain);
+
+          if (hLand > 0.85) {
+            r = 232; g = 236; blCol = 242; // Snow peaks
+          }
+
+          // Coastal & temperate city lights on night side
+          if (absLat < 58 && hLand < 0.45 && aridity < 0.65) {
+            const cNoise = hash2D(px * 0.73, py * 0.91);
+            const cluster = valueNoise2D(px * 0.09, py * 0.09);
+            if (cluster > 0.56 && cNoise > 0.78) {
+              city = Math.round((cNoise - 0.78) * 4.5 * 255);
+            }
+          }
+          spec = 18;
+        }
+
+        dayImg.data[idx] = r;
+        dayImg.data[idx + 1] = g;
+        dayImg.data[idx + 2] = blCol;
+        dayImg.data[idx + 3] = 255;
+
+        nightImg.data[idx] = Math.min(255, city);
+        nightImg.data[idx + 1] = Math.min(255, Math.round(city * 0.72));
+        nightImg.data[idx + 2] = Math.min(255, Math.round(city * 0.28));
+        nightImg.data[idx + 3] = 255;
+
+        maskImg.data[idx] = spec;
+        maskImg.data[idx + 1] = Math.round(THREE.MathUtils.clamp((elev + 0.5) * 255, 0, 255));
+        maskImg.data[idx + 2] = 0;
+        maskImg.data[idx + 3] = 255;
+      }
+    }
+
+    dayCtx.putImageData(dayImg, 0, 0);
+    nightCtx.putImageData(nightImg, 0, 0);
+    maskCtx.putImageData(maskImg, 0, 0);
+
+    // Draw subtle cloud layer texture
+    const cloudCanvas = document.createElement('canvas');
+    cloudCanvas.width = 512;
+    cloudCanvas.height = 256;
+    const cloudCtx = cloudCanvas.getContext('2d');
+    const cloudImg = cloudCtx.createImageData(512, 256);
+    for (let py = 0; py < 256; py++) {
+      const lat = (0.5 - py / 255) * Math.PI;
+      for (let px = 0; px < 512; px++) {
+        const lon = (px / 511 - 0.5) * Math.PI * 2.0;
+        const c = sphereFbm(lon + 1.4, lat, 3.8, 5);
+        const alpha = THREE.MathUtils.smoothstep(c, 0.51, 0.76);
+        const idx = (py * 512 + px) * 4;
+        cloudImg.data[idx] = 245;
+        cloudImg.data[idx + 1] = 250;
+        cloudImg.data[idx + 2] = 255;
+        cloudImg.data[idx + 3] = Math.round(alpha * 165);
+      }
+    }
+    cloudCtx.putImageData(cloudImg, 0, 0);
+
+    const makeTex = (canvas, isColor) => {
+      const t = new THREE.CanvasTexture(canvas);
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      if (isColor) t.encoding = THREE.sRGBEncoding;
+      return t;
+    };
+
+    return {
+      dayTex: makeTex(dayCanvas, true),
+      nightTex: makeTex(nightCanvas, true),
+      maskTex: makeTex(maskCanvas, false),
+      cloudTex: makeTex(cloudCanvas, true)
+    };
+  }
+
+  function createMoonTexture() {
+    const w = 512;
+    const h = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    const img = ctx.createImageData(w, h);
+
+    // Base lunar highlands and dark maria
+    for (let py = 0; py < h; py++) {
+      const lat = (0.5 - py / (h - 1)) * Math.PI;
+      for (let px = 0; px < w; px++) {
+        const lon = (px / (w - 1) - 0.5) * Math.PI * 2.0;
+        const idx = (py * w + px) * 4;
+        const maria = sphereFbm(lon, lat, 1.9, 4);
+        const micro = sphereFbm(lon, lat, 14.0, 3);
+        const base = THREE.MathUtils.lerp(72, 198, THREE.MathUtils.smoothstep(maria, 0.36, 0.64));
+        const val = THREE.MathUtils.clamp(base + (micro - 0.5) * 45, 42, 230);
+        img.data[idx] = val;
+        img.data[idx + 1] = Math.round(val * 0.99);
+        img.data[idx + 2] = Math.round(val * 0.96);
+        img.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+
+    // Stamp realistic procedural impact craters with dark floors & bright rims
+    for (let i = 0; i < 110; i++) {
+      const cx = hash2D(i * 3.1, 1.7) * w;
+      const cy = (0.12 + 0.76 * hash2D(i * 5.7, 9.3)) * h;
+      const r = 3 + Math.pow(hash2D(i * 2.3, 4.1), 2.2) * 26;
+
+      // Bright ejecta rim
+      const rimGrad = ctx.createRadialGradient(cx, cy, r * 0.65, cx, cy, r * 1.35);
+      rimGrad.addColorStop(0, 'rgba(235, 235, 230, 0.0)');
+      rimGrad.addColorStop(0.55, 'rgba(225, 225, 220, 0.28)');
+      rimGrad.addColorStop(1, 'rgba(225, 225, 220, 0.0)');
+      ctx.fillStyle = rimGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Recessed floor
+      const floorGrad = ctx.createRadialGradient(cx - r * 0.15, cy - r * 0.15, r * 0.1, cx, cy, r * 0.9);
+      floorGrad.addColorStop(0, 'rgba(55, 58, 64, 0.45)');
+      floorGrad.addColorStop(0.85, 'rgba(72, 74, 80, 0.32)');
+      floorGrad.addColorStop(1, 'rgba(200, 200, 195, 0.0)');
+      ctx.fillStyle = floorGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.encoding = THREE.sRGBEncoding;
+
+    return { tex, canvas };
+  }
+
+  function createTideGaugeTexture() {
+    const w = 160;
+    const h = 1024;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(0, 0, w, h);
+
+    // Side rails
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 0, 10, h);
+    ctx.fillRect(w - 10, 0, 10, h);
+
+    // Gauge covers -2.0m at bottom to +3.5m at top (5.5m total span)
+    const minM = -2.0;
+    const maxM = 3.5;
+    const span = maxM - minM;
+
+    const mToY = (m) => h - ((m - minM) / span) * h;
+
+    // Color-coded background zones
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+    ctx.fillRect(10, 0, w - 20, mToY(2.0)); // Peak Spring Danger Zone (>2.0m)
+
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+    ctx.fillRect(10, mToY(2.0), w - 20, mToY(0.0) - mToY(2.0));
+
+    // Tick marks every 0.2m
+    for (let m = -2.0; m <= 3.501; m += 0.2) {
+      const y = mToY(m);
+      const isWhole = Math.abs(m - Math.round(m)) < 0.05;
+      const isHalf = Math.abs(m * 2 - Math.round(m * 2)) < 0.05;
+
+      ctx.fillStyle = Math.abs(m) < 0.05 ? '#0284c7' : '#0f172a';
+      const tickW = isWhole ? 46 : (isHalf ? 28 : 16);
+      const tickH = isWhole ? 5 : 2;
+      ctx.fillRect(10, y - tickH / 2, tickW, tickH);
+      ctx.fillRect(w - 10 - tickW, y - tickH / 2, tickW, tickH);
+
+      if (isWhole || isHalf) {
+        ctx.font = isWhole ? 'bold 26px monospace' : 'bold 17px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const label = (m > 0.05 ? '+' : '') + m.toFixed(isWhole ? 0 : 1) + 'm';
+        ctx.fillText(label, w / 2 + 8, y);
+      }
+    }
+
+    // Highlight Mean Sea Level (0m)
+    const mslY = mToY(0);
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(10, mslY - 3, w - 20, 6);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.encoding = THREE.sRGBEncoding;
+    return { tex, minM, maxM };
+  }
+
+  function createWoodTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#6b4c35';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 2) {
+      const n = valueNoise2D(y * 0.14, 4.2);
+      const shade = Math.round(75 + n * 48);
+      ctx.fillStyle = `rgb(${shade}, ${Math.round(shade * 0.72)}, ${Math.round(shade * 0.5)})`;
+      ctx.fillRect(0, y, 256, 2);
+    }
+    ctx.fillStyle = 'rgba(20, 12, 6, 0.35)';
+    for (let x = 0; x < 256; x += 32) {
+      ctx.fillRect(x, 0, 2, 256);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  /* =========================================================================
+     3. UNIFIED PHYSICS ENGINE (SINGLE SOURCE OF TRUTH)
+     ========================================================================= */
+  const DEG2RAD = Math.PI / 180;
+  const RAD2DEG = 180 / Math.PI;
+
+  function normAngle360(deg) {
+    return ((deg % 360) + 360) % 360;
+  }
+
+  function shortestAngleDelta(fromDeg, toDeg) {
+    return ((toDeg - fromDeg + 540) % 360) - 180;
+  }
+
+  // Computes exact 3D positions, tidal potential P2, phase, and eclipse parameters
+  function computeSimulationState() {
+    const sunRad = state.sunAngle * DEG2RAD;
+    const sunDir = new THREE.Vector3(Math.cos(sunRad), 0, Math.sin(sunRad)).normalize();
+    const sunPos = sunDir.clone().multiplyScalar(SUN_ORBIT_RADIUS);
+
+    const relMoonRad = (state.moonAngle - state.sunAngle) * DEG2RAD;
+    const visTiltRad = (state.moonTilt * TILT_VISUAL_GAIN) * DEG2RAD;
+
+    // Moon orbit frame aligned with Sun so ±moonTilt always lifts/lowers Moon at conjunction & opposition
+    const perpSun = new THREE.Vector3(-Math.sin(sunRad), 0, Math.cos(sunRad));
+    const upVec = new THREE.Vector3(0, 1, 0);
+
+    const localX = Math.cos(relMoonRad) * Math.cos(visTiltRad);
+    const localY = Math.cos(relMoonRad) * Math.sin(visTiltRad);
+    const localZ = Math.sin(relMoonRad);
+
+    const moonDir = new THREE.Vector3()
+      .addScaledVector(sunDir, localX)
+      .addScaledVector(upVec, localY)
+      .addScaledVector(perpSun, localZ)
+      .normalize();
+
+    const moonPos = moonDir.clone().multiplyScalar(state.moonDist);
+
+    // Physical Moon distance (km) mapped linearly from scene distance [9.5 .. 14.0]
+    const distNorm = (state.moonDist - MOON_DIST_MIN) / (MOON_DIST_MAX - MOON_DIST_MIN);
+    const moonDistKm = THREE.MathUtils.lerp(356500, 406700, distNorm);
+    const lunarTideFactor = Math.pow(384400 / moonDistKm, 3.0); // ~0.844 at Apogee to ~1.253 at Perigee
+
+    // Tidal amplitudes (in meters relative to Mean Sea Level)
+    // Realistic ratio: Sun tidal force ≈ 46% of Moon's at mean distance
+    const moonTideAmp = 1.44 * lunarTideFactor;
+    const sunTideAmp = 0.66;
+
+    // Coastal Pin unit vector on Earth's equator
+    // Note: Earth rotates counterclockwise (+Y) by earthRotation
+    const earthRotRad = state.earthRotation * DEG2RAD;
+    // Pin is attached at local +X on Earth mesh; rotating Earth around +Y by earthRotRad puts +X at (cos, 0, -sin)
+    const pinDir = new THREE.Vector3(Math.cos(earthRotRad), 0, -Math.sin(earthRotRad)).normalize();
+    // Forward tangent as Earth spins (+earthRotation): d(pinDir)/d(earthRotRad) = (-sin, 0, -cos)
+    const pinTangent = new THREE.Vector3(-Math.sin(earthRotRad), 0, -Math.cos(earthRotRad)).normalize();
+
+    // Second-degree Legendre P2(cos psi) = 0.5 * (3 * cos^2 - 1)
+    const dotM = pinDir.dot(moonDir);
+    const dotS = pinDir.dot(sunDir);
+    const tideM = moonTideAmp * 0.5 * (3.0 * dotM * dotM - 1.0);
+    const tideS = sunTideAmp * 0.5 * (3.0 * dotS * dotS - 1.0);
+    const waterLevelMeters = tideM + tideS;
+
+    // Analytical derivative dH / d(earthRotRad) to detect Rising vs Falling even while paused
+    const dDotM = pinTangent.dot(moonDir);
+    const dDotS = pinTangent.dot(sunDir);
+    const dH = 3.0 * (moonTideAmp * dotM * dDotM + sunTideAmp * dotS * dDotS);
+
+    // Compute local equatorial min & max tide for current Sun-Moon alignment
+    let eqMin = Infinity;
+    let eqMax = -Infinity;
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
+      const p = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
+      const dm = p.dot(moonDir);
+      const ds = p.dot(sunDir);
+      const h = moonTideAmp * 0.5 * (3.0 * dm * dm - 1.0) + sunTideAmp * 0.5 * (3.0 * ds * ds - 1.0);
+      if (h < eqMin) eqMin = h;
+      if (h > eqMax) eqMax = h;
+    }
+
+    const cycleNorm = (waterLevelMeters - eqMin) / Math.max(0.01, eqMax - eqMin);
+    let tideState = 'Rising';
+    let tideStateClass = 'tide-badge-rising';
+    if (cycleNorm >= 0.85) {
+      tideState = 'High Tide';
+      tideStateClass = 'tide-badge-high';
+    } else if (cycleNorm <= 0.15) {
+      tideState = 'Low Tide';
+      tideStateClass = 'tide-badge-low';
+    } else if (dH >= 0) {
+      tideState = 'Rising (Flood)';
+      tideStateClass = 'tide-badge-rising';
+    } else {
+      tideState = 'Falling (Ebb)';
+      tideStateClass = 'tide-badge-falling';
+    }
+
+    // True 3D Sun-Earth-Moon Angle (0° = New Moon / Solar Eclipse, 180° = Full Moon / Lunar Eclipse)
+    const cosSEM = THREE.MathUtils.clamp(sunDir.dot(moonDir), -1.0, 1.0);
+    const semAngle3D = Math.acos(cosSEM) * RAD2DEG;
+
+    // Phase illumination % (0% at 0°, 50% at 90°, 100% at 180°)
+    const illuminationPct = ((1.0 - cosSEM) * 0.5) * 100.0;
+
+    // Signed phase longitude around ecliptic [0, 360) for Waxing vs Waning
+    const signedPhase = normAngle360(state.moonAngle - state.sunAngle);
+    let phaseName = 'New Moon';
+    if (signedPhase < 6 || signedPhase >= 354) phaseName = 'New Moon';
+    else if (signedPhase < 84) phaseName = 'Waxing Crescent';
+    else if (signedPhase < 96) phaseName = 'First Quarter';
+    else if (signedPhase < 174) phaseName = 'Waxing Gibbous';
+    else if (signedPhase < 186) phaseName = 'Full Moon';
+    else if (signedPhase < 264) phaseName = 'Waning Gibbous';
+    else if (signedPhase < 276) phaseName = 'Third Quarter';
+    else phaseName = 'Waning Crescent';
+
+    // Eclipse Alignment Detection (based on true 3D angular offset + tilt)
+    // Use real angular separation in scene space to match shadow cones accurately
+    const solarAlignmentAngle = semAngle3D;              // 0° = exact Sun-Moon-Earth line
+    const lunarAlignmentAngle = 180.0 - semAngle3D;      // 0° = exact Sun-Earth-Moon line
+
+    const solarEclipseIntensity = THREE.MathUtils.clamp(1.0 - solarAlignmentAngle / 7.5, 0.0, 1.0);
+    const lunarEclipseIntensity = THREE.MathUtils.clamp(1.0 - lunarAlignmentAngle / 7.5, 0.0, 1.0);
+
+    const isSolarEclipse = solarAlignmentAngle < 4.5;
+    const isLunarEclipse = lunarAlignmentAngle < 4.5;
+    const isPerigee = moonDistKm <= 368000;
+    const isApogee = moonDistKm >= 398000;
+
+    // Tide Type Classification
+    let tideType = 'Transitional Tide';
+    if (isSolarEclipse || isLunarEclipse) {
+      tideType = 'Eclipse Super-Spring';
+    } else if (semAngle3D <= 25 || semAngle3D >= 155) {
+      tideType = isPerigee ? 'Perigean Spring Tide' : 'Spring Tide';
+    } else if (semAngle3D >= 65 && semAngle3D <= 115) {
+      tideType = 'Neap Tide';
+    }
+
+    // Wave surge height (meters, peak-to-trough visual amplitude scaling with tidal force + current surge)
+    // Both 0° (New Moon) and 180° (Full Moon) reinforce constructively: |cos(semAngle3D)| = 1
+    const combinedTidalStrength = moonTideAmp + sunTideAmp * Math.abs(Math.cos(semAngle3D * DEG2RAD));
+    const waveSurgeMeters = 0.42 + combinedTidalStrength * 0.42 + Math.max(0, waterLevelMeters) * 0.24;
+
+    // Local solar & lunar elevation at the coastal pin
+    const localEast = pinTangent.clone();
+    const localSunUp = sunDir.dot(pinDir);
+    const localSunEast = sunDir.dot(localEast);
+    const localMoonUp = moonDir.dot(pinDir);
+    const localMoonEast = moonDir.dot(localEast);
+    const localMoonNorth = moonDir.y;
+
+    // Dynamic 1-line explanation
+    let explanation = '';
+    if (isSolarEclipse) {
+      explanation = `Moon passes directly between Sun & Earth at ${state.moonTilt.toFixed(1)}° tilt—casting an umbral shadow and driving a Peak Spring Tide!`;
+    } else if (isLunarEclipse) {
+      explanation = `Earth aligns directly between Sun & Moon, bathing the Moon in copper-red shadow while boosting Spring Tide forces to maximum.`;
+    } else if (semAngle3D <= 25 || semAngle3D >= 155) {
+      explanation = cycleNorm >= 0.7
+        ? `Sun and Moon pull along the same axis (${semAngle3D.toFixed(0)}°), reinforcing the tidal bulge into a high Spring Tide.`
+        : `Sun and Moon align for Spring Tides, while Earth has rotated this coast into the perpendicular Low-Tide trough.`;
+    } else if (semAngle3D >= 65 && semAngle3D <= 115) {
+      explanation = `Sun and Moon pull at ~90° (${semAngle3D.toFixed(0)}°), partially canceling each other to produce a mild Neap Tide range.`;
+    } else if (tideState === 'High Tide') {
+      explanation = `This coastline sits inside the Moon's primary tidal bulge, lifting sea level to +${waterLevelMeters.toFixed(2)} m.`;
+    } else if (tideState === 'Low Tide') {
+      explanation = `Earth rotated this coast 90° from the Moon's bulge into the low-water trough (${waterLevelMeters.toFixed(2)} m).`;
+    } else if (dH >= 0) {
+      explanation = `Earth is rotating this shoreline toward the Moon's gravitational bulge, causing the tide to rise.`;
+    } else {
+      explanation = `Earth is carrying this shoreline away from the tidal bulge toward the trough, causing the tide to ebb.`;
+    }
+
+    return {
+      sunDir, sunPos, moonDir, moonPos, moonDistKm, lunarTideFactor,
+      moonTideAmp, sunTideAmp, pinDir, pinTangent, waterLevelMeters,
+      eqMin, eqMax, cycleNorm, tideState, tideStateClass, tideType,
+      semAngle3D, illuminationPct, signedPhase, phaseName,
+      isSolarEclipse, isLunarEclipse, solarEclipseIntensity, lunarEclipseIntensity,
+      isPerigee, isApogee, waveSurgeMeters,
+      localSunUp, localSunEast, localMoonUp, localMoonEast, localMoonNorth,
+      explanation
+    };
+  }
+
+  /* =========================================================================
+     4. INTERFACE 1: ORBITAL SPACE SCENE (MACRO VIEW)
+     ========================================================================= */
+  const hostSpace = document.getElementById('host-space');
+  const spaceRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  spaceRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  spaceRenderer.outputEncoding = THREE.sRGBEncoding;
+  hostSpace.appendChild(spaceRenderer.domElement);
+
+  const spaceScene = new THREE.Scene();
+  spaceScene.background = new THREE.Color(0x02040d);
+
+  const spaceCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 450);
+  spaceCamera.position.set(14, 15, 24);
+
+  const spaceControls = new THREE.OrbitControls(spaceCamera, spaceRenderer.domElement);
+  spaceControls.enableDamping = true;
+  spaceControls.dampingFactor = 0.06;
+  spaceControls.minDistance = 2.7;
+  spaceControls.maxDistance = 115;
+
+  // Procedural Starfield Skybox + 3D Stars
+  function buildStarfield(scene) {
+    const count = 3200;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const u = hash2D(i, 1.3);
+      const v = hash2D(i, 7.9);
+      const theta = u * Math.PI * 2.0;
+      const phi = Math.acos(2.0 * v - 1.0);
+      const r = 160 + hash2D(i, 19.7) * 50;
+      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = r * Math.cos(phi);
+      positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+      const tint = hash2D(i, 31.1);
+      const b = 0.65 + 0.35 * hash2D(i, 43.3);
+      if (tint < 0.25) {
+        colors[i * 3] = 0.72 * b; colors[i * 3 + 1] = 0.86 * b; colors[i * 3 + 2] = 1.0 * b;
+      } else if (tint < 0.45) {
+        colors[i * 3] = 1.0 * b; colors[i * 3 + 1] = 0.91 * b; colors[i * 3 + 2] = 0.75 * b;
+      } else {
+        colors[i * 3] = 0.96 * b; colors[i * 3 + 1] = 0.97 * b; colors[i * 3 + 2] = 1.0 * b;
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const mat = new THREE.PointsMaterial({ size: 0.65, vertexColors: true, transparent: true, opacity: 0.92, sizeAttenuation: true });
+    scene.add(new THREE.Points(geo, mat));
+
+    // Subtle Milky Way nebula backdrop sphere
+    const skyGeo = new THREE.SphereGeometry(220, 32, 24);
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader: `
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vDir;
+        float hash(vec3 p) {
+          p = fract(p * 0.3183099 + 0.1);
+          p *= 17.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+        float noise(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+                mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+                mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+            f.z
+          );
+        }
+        void main() {
+          vec3 d = normalize(vDir);
+          float band = exp(-pow((d.y * 0.85 + d.x * 0.32) * 3.8, 2.0));
+          float neb = noise(d * 4.5) * 0.65 + noise(d * 10.0) * 0.35;
+          vec3 base = vec3(0.01, 0.016, 0.045);
+          vec3 mw = vec3(0.07, 0.12, 0.24) * band * neb;
+          gl_FragColor = vec4(base + mw, 1.0);
+        }
+      `
+    });
+    scene.add(new THREE.Mesh(skyGeo, skyMat));
+  }
+  buildStarfield(spaceScene);
+
+  // Sun Mesh + Animated GLSL Plasma Shader + Corona Glow
+  const sunGroup = new THREE.Group();
+  spaceScene.add(sunGroup);
+
+  const sunUniforms = { uTime: { value: 0 } };
+  const sunMat = new THREE.ShaderMaterial({
+    uniforms: sunUniforms,
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vPos;
+      varying vec3 vViewDir;
+      void main() {
+        vPos = position;
+        vNormal = normalize(normalMatrix * normal);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vViewDir = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      varying vec3 vNormal;
+      varying vec3 vPos;
+      varying vec3 vViewDir;
+      float hash(vec3 p) {
+        p = fract(p * 0.3183099 + 0.1);
+        p *= 17.0;
+        return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+      }
+      float noise(vec3 x) {
+        vec3 i = floor(x);
+        vec3 f = fract(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+              mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+          mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+              mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+          f.z
+        );
+      }
+      float fbm(vec3 p) {
+        float v = 0.0;
+        float a = 0.5;
+        for (int i = 0; i < 4; i++) {
+          v += a * noise(p);
+          p = p * 2.1 + vec3(0.15 * uTime, -0.1 * uTime, 0.08 * uTime);
+          a *= 0.5;
+        }
+        return v;
+      }
+      void main() {
+        vec3 p = normalize(vPos) * 3.8;
+        float plasma = fbm(p + vec3(uTime * 0.14));
+        float limb = clamp(dot(normalize(vNormal), normalize(vViewDir)), 0.0, 1.0);
+        vec3 coreCol = mix(vec3(0.95, 0.32, 0.04), vec3(1.0, 0.88, 0.34), smoothstep(0.28, 0.78, plasma));
+        vec3 hotCol = mix(coreCol, vec3(1.0, 0.98, 0.84), pow(plasma, 2.4) * 0.7);
+        vec3 finalCol = mix(vec3(0.85, 0.2, 0.02), hotCol, pow(limb, 0.45));
+        gl_FragColor = vec4(finalCol, 1.0);
+      }
+    `
+  });
+  const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(SUN_RADIUS, 48, 36), sunMat);
+  sunGroup.add(sunMesh);
+
+  // Sun Corona Halo
+  const coronaMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.BackSide,
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        vNormal = normalize(normalMatrix * normal);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vViewDir = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        float rim = pow(clamp(1.0 - abs(dot(vNormal, vViewDir)), 0.0, 1.0), 2.5);
+        float glow = pow(clamp(-dot(vNormal, vViewDir), 0.0, 1.0), 2.2);
+        vec3 col = vec3(1.0, 0.62, 0.16);
+        gl_FragColor = vec4(col, glow * 0.65 + rim * 0.15);
+      }
+    `
+  });
+  const sunCorona = new THREE.Mesh(new THREE.SphereGeometry(SUN_RADIUS * 1.48, 36, 24), coronaMat);
+  sunGroup.add(sunCorona);
+
+  // Invisible generous hit-sphere for easy Sun dragging
+  const sunHitMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(SUN_RADIUS * 1.65, 16, 12),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  sunHitMesh.userData.body = 'sun';
+  sunGroup.add(sunHitMesh);
+
+  // Generate Procedural Textures
+  const earthTextures = createEarthTextures();
+  const moonAssets = createMoonTexture();
+
+  // Earth Group + Custom GLSL Earth Shader (Day/Night/CityLights/SolarEclipseShadow)
+  const earthGroup = new THREE.Group();
+  spaceScene.add(earthGroup);
+
+  const earthUniforms = {
+    uDayTex: { value: earthTextures.dayTex },
+    uNightTex: { value: earthTextures.nightTex },
+    uMaskTex: { value: earthTextures.maskTex },
+    uSunPos: { value: new THREE.Vector3(SUN_ORBIT_RADIUS, 0, 0) },
+    uMoonPos: { value: new THREE.Vector3(MOON_DIST_MEAN, 0, 0) },
+    uMoonRadius: { value: MOON_RADIUS },
+    uTime: { value: 0 }
+  };
+
+  const earthMat = new THREE.ShaderMaterial({
+    uniforms: earthUniforms,
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uDayTex;
+      uniform sampler2D uNightTex;
+      uniform sampler2D uMaskTex;
+      uniform vec3 uSunPos;
+      uniform vec3 uMoonPos;
+      uniform float uMoonRadius;
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+
+      void main() {
+        vec3 N = normalize(vWorldNormal);
+        vec3 L = normalize(uSunPos - vWorldPos);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+
+        vec3 dayCol = texture2D(uDayTex, vUv).rgb;
+        vec3 nightLights = texture2D(uNightTex, vUv).rgb;
+        vec2 mask = texture2D(uMaskTex, vUv).rg;
+        float oceanSpecMask = mask.r;
+
+        float ndotl = dot(N, L);
+        float dayFactor = smoothstep(-0.12, 0.18, ndotl);
+        float diff = max(ndotl, 0.0);
+
+        // Solar Eclipse Ray-Sphere Shadow from Moon onto Earth
+        vec3 toMoon = uMoonPos - vWorldPos;
+        float proj = dot(toMoon, L);
+        float eclipseShadow = 1.0;
+        if (proj > 0.0) {
+          float distSq = max(0.0, dot(toMoon, toMoon) - proj * proj);
+          float d = sqrt(distSq);
+          float umbraR = uMoonRadius * 0.44;
+          float penumbraR = uMoonRadius * 1.15;
+          float shadowAmount = 1.0 - smoothstep(umbraR, penumbraR, d);
+          eclipseShadow = mix(1.0, 0.06, shadowAmount);
+        }
+
+        // Specular glint on oceans
+        vec3 H = normalize(L + V);
+        float spec = pow(max(dot(N, H), 0.0), 42.0) * oceanSpecMask * 0.55 * diff;
+
+        // Twilight terminator scatter
+        float twilight = exp(-pow(ndotl * 6.5, 2.0)) * 0.35;
+        vec3 twilightCol = vec3(0.95, 0.42, 0.18) * twilight * eclipseShadow;
+
+        // Ambient earthshine & night city lights
+        vec3 nightSide = dayCol * 0.045 + nightLights * 1.45 * (1.0 - dayFactor);
+        vec3 litSide = dayCol * (0.04 + 1.08 * diff * eclipseShadow) + vec3(1.0, 0.96, 0.88) * spec * eclipseShadow;
+
+        vec3 color = mix(nightSide, litSide, dayFactor) + twilightCol;
+
+        // Subtle atmospheric fresnel on day side
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+        color += vec3(0.24, 0.58, 1.0) * fresnel * (0.14 + 0.42 * dayFactor * eclipseShadow);
+
+        gl_FragColor = vec4(color, 1.0);
+      }
+    `
+  });
+
+  const earthMesh = new THREE.Mesh(new THREE.SphereGeometry(EARTH_RADIUS, 72, 54), earthMat);
+  earthMesh.userData.body = 'earth';
+  earthGroup.add(earthMesh);
+
+  // Subtle rotating cloud layer
+  const cloudMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(EARTH_RADIUS * 1.016, 48, 36),
+    new THREE.MeshBasicMaterial({
+      map: earthTextures.cloudTex,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false
+    })
+  );
+  earthMesh.add(cloudMesh);
+
+  // Atmosphere Outer Rim Glow
+  const atmoMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(EARTH_RADIUS * 1.075, 48, 36),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.BackSide,
+      vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          vNormal = normalize(normalMatrix * normal);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vViewDir = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          float intensity = pow(0.66 - dot(vNormal, vViewDir), 3.0);
+          gl_FragColor = vec4(0.25, 0.65, 1.0, 1.0) * clamp(intensity, 0.0, 1.0) * 0.72;
+        }
+      `
+    })
+  );
+  earthGroup.add(atmoMesh);
+
+  // Glowing Coastal Marker Pin attached directly to Earth's equator (+X local)
+  const pinGroup = new THREE.Group();
+  pinGroup.position.set(EARTH_RADIUS, 0, 0);
+  earthMesh.add(pinGroup);
+
+  const pinStem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.025, 0.025, 0.48, 12),
+    new THREE.MeshBasicMaterial({ color: 0x2dd4bf })
+  );
+  pinStem.rotation.z = -Math.PI / 2;
+  pinStem.position.x = 0.24;
+  pinGroup.add(pinStem);
+
+  const pinHead = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 16, 12),
+    new THREE.MeshBasicMaterial({ color: 0x5eead4 })
+  );
+  pinHead.position.x = 0.50;
+  pinGroup.add(pinHead);
+
+  const pinRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.14, 0.22, 24),
+    new THREE.MeshBasicMaterial({ color: 0x2dd4bf, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+  );
+  pinRing.rotation.y = Math.PI / 2;
+  pinRing.position.x = 0.03;
+  pinGroup.add(pinRing);
+
+  // 3D Dynamic Tidal Bulge Shell around Earth (does NOT spin with Earth, stretches toward Moon & Sun)
+  const bulgeUniforms = {
+    uMoonDir: { value: new THREE.Vector3(1, 0, 0) },
+    uSunDir: { value: new THREE.Vector3(1, 0, 0) },
+    uMoonAmp: { value: 0.34 },
+    uSunAmp: { value: 0.16 },
+    uTime: { value: 0 }
+  };
+
+  const bulgeMat = new THREE.ShaderMaterial({
+    uniforms: bulgeUniforms,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.NormalBlending,
+    vertexShader: `
+      uniform vec3 uMoonDir;
+      uniform vec3 uSunDir;
+      uniform float uMoonAmp;
+      uniform float uSunAmp;
+      varying float vTide;
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+
+      void main() {
+        vec3 dir = normalize(position);
+        float dm = dot(dir, uMoonDir);
+        float ds = dot(dir, uSunDir);
+        float p2m = 0.5 * (3.0 * dm * dm - 1.0);
+        float p2s = 0.5 * (3.0 * ds * ds - 1.0);
+        float tide = uMoonAmp * p2m + uSunAmp * p2s;
+        vTide = tide;
+
+        // Base shell sits just outside Earth's atmosphere, stretching noticeably outward at bulges
+        vec3 displaced = dir * (2.28 + tide * 0.42);
+        vec4 wp = modelMatrix * vec4(displaced, 1.0);
+        vNormal = normalize(mat3(modelMatrix) * dir);
+        vViewDir = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      varying float vTide;
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+
+      void main() {
+        float fresnel = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewDir))), 1.75);
+        float normTide = clamp((vTide + 0.35) / 0.95, 0.0, 1.0);
+        vec3 troughCol = vec3(0.06, 0.25, 0.65);
+        vec3 peakCol = vec3(0.18, 0.88, 0.96);
+        vec3 col = mix(troughCol, peakCol, normTide);
+        float wavePattern = 0.92 + 0.08 * sin(vTide * 18.0 - uTime * 2.4);
+        float alpha = (0.14 + 0.36 * normTide + 0.28 * fresnel) * wavePattern;
+        gl_FragColor = vec4(col, clamp(alpha, 0.08, 0.62));
+      }
+    `
+  });
+
+  const tidalBulgeMesh = new THREE.Mesh(new THREE.SphereGeometry(1.0, 64, 48), bulgeMat);
+  spaceScene.add(tidalBulgeMesh);
+
+  // Equatorial Guide Ring around Earth (visual cue for Earth rotation drag)
+  const eqRingGeo = new THREE.RingGeometry(EARTH_RADIUS * 1.08, EARTH_RADIUS * 1.11, 72);
+  const eqRingMat = new THREE.MeshBasicMaterial({ color: 0x2dd4bf, side: THREE.DoubleSide, transparent: true, opacity: 0.22 });
+  const eqRing = new THREE.Mesh(eqRingGeo, eqRingMat);
+  eqRing.rotation.x = Math.PI / 2;
+  spaceScene.add(eqRing);
+
+  // Moon Mesh + Custom GLSL Shader (Phases + Blood Moon Lunar Eclipse)
+  const moonGroup = new THREE.Group();
+  spaceScene.add(moonGroup);
+
+  const moonUniforms = {
+    uTex: { value: moonAssets.tex },
+    uSunPos: { value: new THREE.Vector3(SUN_ORBIT_RADIUS, 0, 0) },
+    uEarthRadius: { value: EARTH_RADIUS }
+  };
+
+  const moonMat = new THREE.ShaderMaterial({
+    uniforms: moonUniforms,
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uTex;
+      uniform vec3 uSunPos;
+      uniform float uEarthRadius;
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+
+      void main() {
+        vec3 N = normalize(vWorldNormal);
+        vec3 L = normalize(uSunPos - vWorldPos);
+        vec3 albedo = texture2D(uTex, vUv).rgb;
+
+        float ndotl = max(dot(N, L), 0.0);
+
+        // Earth Shadow Ray-Sphere Intersection for Lunar Eclipse (Blood Moon)
+        vec3 toEarth = -vWorldPos;
+        float proj = dot(toEarth, L);
+        float umbraFactor = 0.0;
+        float penumbraFactor = 0.0;
+
+        if (proj > 0.0) {
+          float distSq = max(0.0, dot(toEarth, toEarth) - proj * proj);
+          float d = sqrt(distSq);
+          float umbraR = uEarthRadius * 0.72;
+          float penumbraR = uEarthRadius * 1.05;
+          penumbraFactor = 1.0 - smoothstep(umbraR, penumbraR, d);
+          umbraFactor = 1.0 - smoothstep(umbraR * 0.72, umbraR, d);
+        }
+
+        // Direct sunlit color dimmed by penumbra
+        vec3 lit = albedo * (0.025 + ndotl * (1.0 - penumbraFactor * 0.92));
+
+        // Copper-red atmospheric refraction glow inside Earth's umbra
+        vec3 bloodTone = albedo * vec3(0.95, 0.24, 0.07) * (0.48 + 0.38 * ndotl);
+        vec3 finalCol = mix(lit, bloodTone, umbraFactor * step(0.01, ndotl));
+
+        gl_FragColor = vec4(finalCol, 1.0);
+      }
+    `
+  });
+
+  const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(MOON_RADIUS, 48, 36), moonMat);
+  moonGroup.add(moonMesh);
+
+  const moonHitMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(MOON_RADIUS * 2.1, 16, 12),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  moonHitMesh.userData.body = 'moon';
+  moonGroup.add(moonHitMesh);
+
+  // Orbital Path Rings (Sun Orbit & Moon Tilted Orbit)
+  function createCircleLine(radius, segments, color, opacity, dashed) {
+    const pts = [];
+    for (let i = 0; i <= segments; i++) {
+      const a = (i / segments) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
+    }
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const mat = dashed
+      ? new THREE.LineDashedMaterial({ color, transparent: true, opacity, dashSize: 1.2, gapSize: 0.7 })
+      : new THREE.LineBasicMaterial({ color, transparent: true, opacity });
+    const line = new THREE.Line(geo, mat);
+    if (dashed) line.computeLineDistances();
+    return line;
+  }
+
+  const sunOrbitRing = createCircleLine(SUN_ORBIT_RADIUS, 160, 0xfbbf24, 0.24, true);
+  spaceScene.add(sunOrbitRing);
+
+  const moonOrbitGroup = new THREE.Group();
+  const moonOrbitRing = createCircleLine(1.0, 128, 0x38bdf8, 0.45, false);
+  moonOrbitGroup.add(moonOrbitRing);
+  spaceScene.add(moonOrbitGroup);
+
+  // Perigee / Apogee faint reference rings on ecliptic
+  const perigeeRefRing = createCircleLine(MOON_DIST_MIN, 96, 0x2dd4bf, 0.14, true);
+  const apogeeRefRing = createCircleLine(MOON_DIST_MAX, 96, 0x94a3b8, 0.12, true);
+  spaceScene.add(perigeeRefRing);
+  spaceScene.add(apogeeRefRing);
+
+  // Gravitational Force Vectors (Earth <-> Moon, Earth <-> Sun)
+  function createForceVector(color) {
+    const group = new THREE.Group();
+    const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.85 });
+    const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 0, 0)]);
+    const line = new THREE.Line(geo, mat);
+    const cone = new THREE.Mesh(
+      new THREE.ConeGeometry(0.18, 0.55, 14),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 })
+    );
+    group.add(line);
+    group.add(cone);
+    return { group, line, cone, mat };
+  }
+
+  const moonForceVec = createForceVector(0x818cf8);
+  const sunForceVec = createForceVector(0xfbbf24);
+  spaceScene.add(moonForceVec.group);
+  spaceScene.add(sunForceVec.group);
+
+  // 3D Eclipse Shadow Cones (tapering umbra cylinders from occluder toward shadow target)
+  const solarShadowCone = new THREE.Mesh(
+    new THREE.CylinderGeometry(MOON_RADIUS * 0.96, MOON_RADIUS * 0.36, 1.0, 32, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0x050814,
+      transparent: true,
+      opacity: 0.0,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    })
+  );
+  spaceScene.add(solarShadowCone);
+
+  const lunarShadowCone = new THREE.Mesh(
+    new THREE.CylinderGeometry(EARTH_RADIUS * 0.94, EARTH_RADIUS * 0.64, 1.0, 32, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0x7f1d1d,
+      transparent: true,
+      opacity: 0.0,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    })
+  );
+  spaceScene.add(lunarShadowCone);
+
+  /* =========================================================================
+     5. INTERFACE 1 RAYCASTING DRAG (SUN, MOON, EARTH)
+     ========================================================================= */
+  const raycaster = new THREE.Raycaster();
+  const pointerNDC = new THREE.Vector2();
+  const dragHintEl = document.getElementById('drag-hint');
+  let activeDragBody = null;
+  let prevDragClientX = 0;
+
+  function updatePointerNDC(e) {
+    const rect = spaceRenderer.domElement.getBoundingClientRect();
+    pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  }
+
+  function getHoveredBody() {
+    raycaster.setFromCamera(pointerNDC, spaceCamera);
+    const hits = raycaster.intersectObjects([sunHitMesh, moonHitMesh, earthMesh], false);
+    if (hits.length > 0) {
+      return hits[0].object.userData.body || null;
+    }
+    return null;
+  }
+
+  spaceRenderer.domElement.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    updatePointerNDC(e);
+    const hitBody = getHoveredBody();
+    if (hitBody) {
+      activeDragBody = hitBody;
+      prevDragClientX = e.clientX;
+      presetTween = null;
+      spaceControls.enabled = false;
+      spaceRenderer.domElement.style.cursor = 'grabbing';
+      spaceRenderer.domElement.setPointerCapture(e.pointerId);
+    }
+  });
+
+  spaceRenderer.domElement.addEventListener('pointermove', (e) => {
+    updatePointerNDC(e);
+
+    if (!activeDragBody) {
+      const hover = getHoveredBody();
+      if (hover === 'sun') {
+        spaceRenderer.domElement.style.cursor = 'grab';
+        dragHintEl.textContent = 'Drag Sun along ecliptic orbit';
+        dragHintEl.classList.add('visible');
+      } else if (hover === 'moon') {
+        spaceRenderer.domElement.style.cursor = 'grab';
+        dragHintEl.textContent = 'Drag Moon along its orbital plane';
+        dragHintEl.classList.add('visible');
+      } else if (hover === 'earth') {
+        spaceRenderer.domElement.style.cursor = 'grab';
+        dragHintEl.textContent = 'Drag Earth horizontally to rotate coastline pin';
+        dragHintEl.classList.add('visible');
+      } else {
+        spaceRenderer.domElement.style.cursor = 'default';
+        dragHintEl.classList.remove('visible');
+      }
+      return;
+    }
+
+    raycaster.setFromCamera(pointerNDC, spaceCamera);
+
+    if (activeDragBody === 'sun') {
+      const eclipticPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+      const pt = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(eclipticPlane, pt)) {
+        state.sunAngle = normAngle360(Math.atan2(pt.z, pt.x) * RAD2DEG);
+        syncSlidersFromState();
+      }
+    } else if (activeDragBody === 'moon') {
+      // Intersect ray with Moon's current tilted orbital plane
+      const sunRad = state.sunAngle * DEG2RAD;
+      const visTiltRad = (state.moonTilt * TILT_VISUAL_GAIN) * DEG2RAD;
+      const planeNormal = new THREE.Vector3(
+        -Math.cos(sunRad) * Math.sin(visTiltRad),
+        Math.cos(visTiltRad),
+        -Math.sin(sunRad) * Math.sin(visTiltRad)
+      ).normalize();
+      const moonPlane = new THREE.Plane(planeNormal, 0);
+      const pt = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(moonPlane, pt)) {
+        const sunDir = new THREE.Vector3(Math.cos(sunRad), 0, Math.sin(sunRad));
+        const perpSun = new THREE.Vector3(-Math.sin(sunRad), 0, Math.cos(sunRad));
+        const tiltedXAxis = new THREE.Vector3()
+          .addScaledVector(sunDir, Math.cos(visTiltRad))
+          .addScaledVector(new THREE.Vector3(0, 1, 0), Math.sin(visTiltRad));
+        const cx = pt.dot(tiltedXAxis);
+        const cz = pt.dot(perpSun);
+        const relDeg = Math.atan2(cz, cx) * RAD2DEG;
+        state.moonAngle = normAngle360(state.sunAngle + relDeg);
+        syncSlidersFromState();
+      }
+    } else if (activeDragBody === 'earth') {
+      const dx = e.clientX - prevDragClientX;
+      prevDragClientX = e.clientX;
+      state.earthRotation = normAngle360(state.earthRotation + dx * 0.75);
+      syncSlidersFromState();
+    }
+  });
+
+  function releaseSpaceDrag(e) {
+    if (activeDragBody) {
+      activeDragBody = null;
+      spaceControls.enabled = true;
+      spaceRenderer.domElement.style.cursor = 'default';
+      if (e && e.pointerId !== undefined && spaceRenderer.domElement.hasPointerCapture(e.pointerId)) {
+        spaceRenderer.domElement.releasePointerCapture(e.pointerId);
+      }
+    }
+  }
+  spaceRenderer.domElement.addEventListener('pointerup', releaseSpaceDrag);
+  spaceRenderer.domElement.addEventListener('pointercancel', releaseSpaceDrag);
+
+  /* =========================================================================
+     6. INTERFACE 2: COASTAL OCEAN & SEA WAVES SCENE (MICRO VIEW)
+     ========================================================================= */
+  const hostCoastal = document.getElementById('host-coastal');
+  const coastalRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  coastalRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  coastalRenderer.outputEncoding = THREE.sRGBEncoding;
+  hostCoastal.appendChild(coastalRenderer.domElement);
+
+  const coastalScene = new THREE.Scene();
+
+  const coastalCamera = new THREE.PerspectiveCamera(48, 1, 0.1, 220);
+  coastalCamera.position.set(-8.5, 5.4, 14.5);
+
+  const coastalControls = new THREE.OrbitControls(coastalCamera, coastalRenderer.domElement);
+  coastalControls.target.set(0.5, 0.8, -0.8);
+  coastalControls.enableDamping = true;
+  coastalControls.dampingFactor = 0.06;
+  coastalControls.minDistance = 1.4;
+  coastalControls.maxDistance = 38.0;
+  coastalControls.maxPolarAngle = Math.PI * 0.492;
+
+  // Dynamic Coastal Lighting
+  const coastalAmbient = new THREE.HemisphereLight(0x93c5fd, 0x3b2f24, 0.7);
+  coastalScene.add(coastalAmbient);
+
+  const coastalSunLight = new THREE.DirectionalLight(0xfff7ed, 1.3);
+  coastalSunLight.position.set(15, 18, 4);
+  coastalScene.add(coastalSunLight);
+
+  // Coastal Dynamic Sky Dome (Day/Sunset/Night/Solar Eclipse + Celestial Sun/Moon Discs)
+  const skyUniforms = {
+    uSunDir: { value: new THREE.Vector3(0.5, 0.8, 0.0) },
+    uMoonDir: { value: new THREE.Vector3(-0.5, 0.4, 0.0) },
+    uMoonIllum: { value: 1.0 },
+    uEclipseDark: { value: 0.0 },
+    uLunarEclipse: { value: 0.0 },
+    uTime: { value: 0.0 }
+  };
+
+  const coastalSky = new THREE.Mesh(
+    new THREE.SphereGeometry(120, 40, 28),
+    new THREE.ShaderMaterial({
+      uniforms: skyUniforms,
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader: `
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uSunDir;
+        uniform vec3 uMoonDir;
+        uniform float uMoonIllum;
+        uniform float uEclipseDark;
+        uniform float uLunarEclipse;
+        varying vec3 vDir;
+
+        float hash(vec3 p) {
+          p = fract(p * 0.3183099 + 0.1);
+          p *= 17.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+
+        void main() {
+          vec3 d = normalize(vDir);
+          float sunElev = uSunDir.y;
+          float dayFactor = smoothstep(-0.18, 0.24, sunElev);
+          float sunsetFactor = exp(-pow(sunElev * 5.2, 2.0));
+
+          // Dim daytime sky into eerie twilight during Solar Eclipse
+          float effectiveDay = dayFactor * (1.0 - 0.78 * uEclipseDark);
+
+          vec3 dayZenith = vec3(0.11, 0.38, 0.78);
+          vec3 dayHorizon = vec3(0.55, 0.79, 0.96);
+          vec3 nightZenith = vec3(0.015, 0.025, 0.07);
+          vec3 nightHorizon = vec3(0.04, 0.08, 0.17);
+          vec3 sunsetCol = vec3(0.95, 0.45, 0.18);
+
+          float yGrad = pow(1.0 - clamp(d.y, 0.0, 1.0), 2.3);
+          vec3 skyDay = mix(dayZenith, dayHorizon, yGrad);
+          vec3 skyNight = mix(nightZenith, nightHorizon, yGrad);
+          vec3 col = mix(skyNight, skyDay, effectiveDay);
+
+          // Sunset / Sunrise horizon glow near Sun azimuth
+          float sunAzMatch = max(dot(normalize(vec3(d.x, 0.0, d.z)), normalize(vec3(uSunDir.x, 0.0, uSunDir.z) + vec3(0.0001))), 0.0);
+          col += sunsetCol * sunsetFactor * pow(sunAzMatch, 2.5) * yGrad * 0.75 * (1.0 - 0.7 * uEclipseDark);
+
+          // Twinkling night/eclipse stars
+          float starVis = clamp(1.0 - effectiveDay * 1.4, 0.0, 1.0) * smoothstep(0.02, 0.28, d.y);
+          if (starVis > 0.01) {
+            float s = hash(floor(d * 210.0));
+            if (s > 0.992) {
+              col += vec3(0.9, 0.95, 1.0) * starVis * ((s - 0.992) * 120.0);
+            }
+          }
+
+          // Sun disc + Solar Eclipse Corona in Coastal Sky
+          if (uSunDir.y > -0.08) {
+            float sd = dot(d, normalize(uSunDir));
+            float sunDisc = smoothstep(0.9978, 0.9987, sd);
+            float corona = pow(max(sd, 0.0), 180.0) * (0.55 + 1.8 * uEclipseDark);
+            vec3 sunBody = mix(vec3(1.0, 0.95, 0.78), vec3(0.03, 0.04, 0.08), uEclipseDark);
+            col += vec3(1.0, 0.76, 0.38) * corona;
+            col = mix(col, sunBody, sunDisc);
+          }
+
+          // Moon disc (phases + coppery Blood Moon during Lunar Eclipse)
+          if (uMoonDir.y > -0.08 && uEclipseDark < 0.5) {
+            float md = dot(d, normalize(uMoonDir));
+            if (md > 0.9965) {
+              float moonDisc = smoothstep(0.9981, 0.9986, md);
+              vec3 normalMoon = vec3(0.92, 0.94, 0.98) * (0.25 + 0.75 * uMoonIllum);
+              vec3 bloodMoon = vec3(0.82, 0.22, 0.08);
+              vec3 moonCol = mix(normalMoon, bloodMoon, uLunarEclipse);
+              col = mix(col, moonCol, moonDisc * clamp(1.0 - effectiveDay * 0.45, 0.35, 1.0));
+            }
+          }
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    })
+  );
+  coastalScene.add(coastalSky);
+
+  // Exact analytical beach & seabed height function shared between terrain and ocean shader
+  function beachHeightJS(x, z) {
+    const dune = x < -7.5 ? Math.pow((-7.5 - x) * 0.18, 1.35) * 0.85 : 0.0;
+    const contour = Math.sin(z * 0.16) * 0.22 + Math.cos(z * 0.38 + x * 0.15) * 0.09;
+    return -0.22 * x + dune + contour;
+  }
+
+  // Sloped Beach & Seabed Terrain Mesh (with wet-sand darkening near current tide!)
+  const terrainUniforms = {
+    uTideHeight: { value: 0.0 },
+    uSunDir: { value: new THREE.Vector3(0.5, 0.8, 0.0) },
+    uEclipseDark: { value: 0.0 },
+    uTime: { value: 0.0 }
+  };
+
+  const terrainGeo = new THREE.PlaneGeometry(46, 48, 110, 110);
+  terrainGeo.rotateX(-Math.PI / 2);
+  // Shift X so x spans [-18, +28]
+  terrainGeo.translate(5.0, 0.0, 0.0);
+  const tPos = terrainGeo.attributes.position;
+  for (let i = 0; i < tPos.count; i++) {
+    const x = tPos.getX(i);
+    const z = tPos.getZ(i);
+    tPos.setY(i, beachHeightJS(x, z));
+  }
+  terrainGeo.computeVertexNormals();
+
+  const terrainMat = new THREE.ShaderMaterial({
+    uniforms: terrainUniforms,
+    vertexShader: `
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vNormal = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTideHeight;
+      uniform vec3 uSunDir;
+      uniform float uEclipseDark;
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+
+      void main() {
+        vec3 N = normalize(vNormal);
+        vec3 L = normalize(uSunDir.y > 0.02 ? uSunDir : vec3(0.25, 0.45, 0.2));
+        float dayScale = mix(0.22, 1.0, smoothstep(-0.15, 0.22, uSunDir.y)) * (1.0 - 0.65 * uEclipseDark);
+
+        float grain = hash(floor(vWorldPos.xz * 18.0)) * 0.08;
+        vec3 drySand = vec3(0.84, 0.75, 0.56) + grain;
+        vec3 wetSand = vec3(0.45, 0.39, 0.28) + grain * 0.5;
+        vec3 duneGrass = vec3(0.24, 0.44, 0.22);
+
+        // Wet zone up to +0.55m above current tide
+        float wetness = 1.0 - smoothstep(uTideHeight - 0.1, uTideHeight + 0.65, vWorldPos.y);
+        vec3 sandCol = mix(drySand, wetSand, wetness);
+
+        // Smooth organic upper dune vegetation above +2.45m
+        float grassPatch = smoothstep(0.15, 0.75, 0.5 + 0.5 * sin(vWorldPos.z * 0.42 + cos(vWorldPos.x * 0.35) * 1.6));
+        float grassMask = smoothstep(2.45, 3.2, vWorldPos.y) * grassPatch;
+        vec3 baseCol = mix(sandCol, duneGrass, grassMask * 0.65);
+
+        float diff = max(dot(N, L), 0.0);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 H = normalize(L + V);
+        float wetSpec = pow(max(dot(N, H), 0.0), 36.0) * wetness * 0.45;
+
+        vec3 color = baseCol * (0.28 + 0.82 * diff) * dayScale + vec3(0.9, 0.94, 1.0) * wetSpec * dayScale;
+        gl_FragColor = vec4(color, 1.0);
+      }
+    `
+  });
+  coastalScene.add(new THREE.Mesh(terrainGeo, terrainMat));
+
+  // Wooden Coastal Pier + Pilings + Pier Lantern
+  const woodTex = createWoodTexture();
+  const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.85, metalness: 0.05 });
+  const pierGroup = new THREE.Group();
+  coastalScene.add(pierGroup);
+
+  const PIER_Z = -3.8;
+  const PIER_DECK_Y = 3.05;
+
+  // Pier Deck Planks from x = -11.5 to x = +7.5
+  for (let px = -11.5; px <= 7.5; px += 0.46) {
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.14, 2.7), woodMat);
+    plank.position.set(px, PIER_DECK_Y, PIER_Z);
+    pierGroup.add(plank);
+  }
+  // Longitudinal support stringers
+  [-1.1, 1.1].forEach((dz) => {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(19.6, 0.22, 0.22), woodMat);
+    beam.position.set(-2.0, PIER_DECK_Y - 0.16, PIER_Z + dz);
+    pierGroup.add(beam);
+  });
+  // Vertical wooden pilings rooted deep in seabed
+  for (let px = -10.5; px <= 7.0; px += 3.5) {
+    [-1.15, 1.15].forEach((dz) => {
+      const pilingH = 7.4;
+      const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, pilingH, 10), woodMat);
+      piling.position.set(px, PIER_DECK_Y - pilingH / 2 + 0.55, PIER_Z + dz);
+      pierGroup.add(piling);
+    });
+  }
+  // Pier End Lantern Post
+  const lanternPost = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.7, 8), woodMat);
+  lanternPost.position.set(7.2, PIER_DECK_Y + 0.85, PIER_Z + 1.15);
+  pierGroup.add(lanternPost);
+
+  const lanternBulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.16, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0xfde047 })
+  );
+  lanternBulb.position.set(7.2, PIER_DECK_Y + 1.72, PIER_Z + 1.15);
+  pierGroup.add(lanternBulb);
+
+  const pierLight = new THREE.PointLight(0xfbbf24, 1.2, 14.0);
+  pierLight.position.copy(lanternBulb.position);
+  coastalScene.add(pierLight);
+
+  // Coastal Rocks along the shoreline (spatial-hashed so shared vertices stay watertight)
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9, metalness: 0.06, flatShading: true });
+  const rockSpecs = [
+    [-5.5, 5.2, 1.15], [-4.1, 6.4, 0.78], [-2.4, 7.6, 1.35],
+    [1.8, 8.2, 0.95], [4.2, 6.8, 1.1], [-6.8, -8.5, 1.4],
+    [-3.2, -9.2, 0.9], [0.9, -7.8, 1.25], [3.8, -9.6, 1.05]
+  ];
+  rockSpecs.forEach((rk, i) => {
+    const geo = new THREE.IcosahedronGeometry(rk[2], 1);
+    const pos = geo.attributes.position;
+    for (let v = 0; v < pos.count; v++) {
+      const vx = pos.getX(v), vy = pos.getY(v), vz = pos.getZ(v);
+      const qx = Math.round(vx * 100), qy = Math.round(vy * 100), qz = Math.round(vz * 100);
+      const jitter = 0.76 + 0.34 * hash2D(qx * 0.17 + i * 13.3, qy * 0.31 + qz * 0.23);
+      pos.setXYZ(v, vx * jitter, vy * jitter * 0.72, vz * jitter);
+    }
+    geo.computeVertexNormals();
+    const rock = new THREE.Mesh(geo, rockMat);
+    rock.position.set(rk[0], beachHeightJS(rk[0], rk[1]) + rk[2] * 0.28, rk[1]);
+    rock.rotation.y = i * 1.1;
+    coastalScene.add(rock);
+  });
+
+  // Vertical Tide-Gauge Ruler (-2.0m to +3.5m) + Sliding Level Collar
+  const gaugeData = createTideGaugeTexture();
+  const GAUGE_X = 1.6;
+  const GAUGE_Z = 0.6;
+  const gaugeHeight = gaugeData.maxM - gaugeData.minM; // 5.5m (1 unit = 1 meter!)
+  const gaugeGroup = new THREE.Group();
+  gaugeGroup.position.set(GAUGE_X, 0, GAUGE_Z);
+  coastalScene.add(gaugeGroup);
+
+  const gaugePost = new THREE.Mesh(
+    new THREE.BoxGeometry(0.55, gaugeHeight, 0.16),
+    new THREE.MeshStandardMaterial({ map: gaugeData.tex, roughness: 0.45 })
+  );
+  gaugePost.position.y = (gaugeData.maxM + gaugeData.minM) * 0.5; // +0.75 -> spans [-2.0 .. +3.5]
+  gaugeGroup.add(gaugePost);
+
+  // Supporting back pole into seabed
+  const gaugePole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08, 0.1, gaugeHeight + 2.2, 10),
+    new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.4 })
+  );
+  gaugePole.position.set(0, 0.2, -0.14);
+  gaugeGroup.add(gaugePole);
+
+  // Glowing sliding water-level ring on the tide-gauge
+  const gaugeLevelRing = new THREE.Mesh(
+    new THREE.BoxGeometry(0.68, 0.08, 0.26),
+    new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+  );
+  gaugeGroup.add(gaugeLevelRing);
+
+  // Animated 3D Ocean Wave Mesh (GLSL Gerstner Wave Displacement + Surf Foam + Fresnel)
+  const oceanUniforms = {
+    uTime: { value: 0 },
+    uTideHeight: { value: 0 },
+    uWaveAmp: { value: 0.5 },
+    uSunDir: { value: new THREE.Vector3(0.5, 0.8, 0.0) },
+    uMoonDir: { value: new THREE.Vector3(-0.5, 0.4, 0.0) },
+    uMoonIllum: { value: 1.0 },
+    uEclipseDark: { value: 0.0 },
+    uLunarEclipse: { value: 0.0 }
+  };
+
+  const oceanGeo = new THREE.PlaneGeometry(46, 48, 160, 160);
+  oceanGeo.rotateX(-Math.PI / 2);
+  oceanGeo.translate(5.0, 0.0, 0.0);
+
+  const oceanMat = new THREE.ShaderMaterial({
+    uniforms: oceanUniforms,
+    transparent: true,
+    vertexShader: `
+      uniform float uTime;
+      uniform float uTideHeight;
+      uniform float uWaveAmp;
+      varying vec3 vWorldPos;
+      varying vec3 vWaveNormal;
+      varying float vFoam;
+      varying float vDepth;
+
+      float beachH(float x, float z) {
+        float dune = x < -7.5 ? pow((-7.5 - x) * 0.18, 1.35) * 0.85 : 0.0;
+        float contour = sin(z * 0.16) * 0.22 + cos(z * 0.38 + x * 0.15) * 0.09;
+        return -0.22 * x + dune + contour;
+      }
+
+      vec3 gerstnerWave(vec2 pos, vec2 dir, float steepness, float wavelength, float amp, float speedScale, inout vec3 tangent, inout vec3 binormal) {
+        float k = 6.2831853 / wavelength;
+        float c = sqrt(9.8 / k) * speedScale;
+        vec2 d = normalize(dir);
+        float f = k * (dot(d, pos) - c * uTime);
+        float a = amp;
+        tangent += vec3(-d.x * d.x * (steepness * sin(f)), d.x * (steepness * cos(f)), -d.x * d.y * (steepness * sin(f)));
+        binormal += vec3(-d.x * d.y * (steepness * sin(f)), d.y * (steepness * cos(f)), -d.y * d.y * (steepness * sin(f)));
+        return vec3(d.x * (a * cos(f)), a * sin(f), d.y * (a * cos(f)));
+      }
+
+      void main() {
+        vec3 p = position;
+        float bedY = beachH(p.x, p.z);
+        float rawDepth = uTideHeight - bedY;
+        float shoal = smoothstep(-0.2, 2.5, rawDepth);
+
+        vec3 tangent = vec3(1.0, 0.0, 0.0);
+        vec3 binormal = vec3(0.0, 0.0, 1.0);
+        vec3 disp = vec3(0.0);
+
+        float ampScale = uWaveAmp * (0.35 + 0.65 * shoal);
+        disp += gerstnerWave(p.xz, vec2(-1.0, 0.14), 0.22, 9.5, 0.28 * ampScale, 0.85, tangent, binormal);
+        disp += gerstnerWave(p.xz, vec2(-0.92, -0.28), 0.18, 5.8, 0.16 * ampScale, 0.95, tangent, binormal);
+        disp += gerstnerWave(p.xz, vec2(-0.85, 0.42), 0.15, 3.6, 0.09 * ampScale, 1.05, tangent, binormal);
+        disp += gerstnerWave(p.xz, vec2(-0.7, -0.6), 0.12, 2.2, 0.05 * ampScale, 1.15, tangent, binormal);
+
+        vec3 finalPos = vec3(p.x + disp.x, uTideHeight + disp.y, p.z + disp.z);
+        vWorldPos = (modelMatrix * vec4(finalPos, 1.0)).xyz;
+        vWaveNormal = normalize(cross(binormal, tangent));
+
+        float realDepth = finalPos.y - beachH(finalPos.x, finalPos.z);
+        vDepth = realDepth;
+        float crest = smoothstep(0.18 * uWaveAmp, 0.48 * uWaveAmp, disp.y);
+        float surfLine = 1.0 - smoothstep(0.0, 0.42, realDepth);
+        vFoam = clamp(surfLine * 1.1 + crest * 0.55, 0.0, 1.0);
+
+        gl_Position = projectionMatrix * viewMatrix * vec4(vWorldPos, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uSunDir;
+      uniform vec3 uMoonDir;
+      uniform float uMoonIllum;
+      uniform float uEclipseDark;
+      uniform float uLunarEclipse;
+      varying vec3 vWorldPos;
+      varying vec3 vWaveNormal;
+      varying float vFoam;
+      varying float vDepth;
+
+      void main() {
+        // Hide water vertices tucked beneath dry sand
+        if (vDepth < -0.04) discard;
+
+        vec3 N = normalize(vWaveNormal);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+
+        // Sky reflection tint matching Coastal Sky state
+        float sunElev = uSunDir.y;
+        float effectiveDay = smoothstep(-0.18, 0.24, sunElev) * (1.0 - 0.78 * uEclipseDark);
+        vec3 daySky = vec3(0.45, 0.74, 0.95);
+        vec3 nightSky = vec3(0.04, 0.08, 0.18);
+        vec3 skyReflect = mix(nightSky, daySky, effectiveDay);
+
+        // Deep ocean vs turquoise shallow coastal water
+        float shallow = 1.0 - smoothstep(0.05, 3.2, vDepth);
+        vec3 deepCol = mix(vec3(0.015, 0.08, 0.18), vec3(0.02, 0.19, 0.38), 0.35 + 0.65 * effectiveDay);
+        vec3 shallowCol = mix(vec3(0.04, 0.18, 0.26), vec3(0.06, 0.58, 0.64), 0.3 + 0.7 * effectiveDay);
+        vec3 waterCol = mix(deepCol, shallowCol, shallow);
+
+        // Fresnel blend
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+        vec3 col = mix(waterCol, skyReflect, clamp(fresnel * 0.78 + 0.08, 0.0, 0.85));
+
+        // Sun specular glitter
+        if (uSunDir.y > -0.05) {
+          vec3 Ls = normalize(uSunDir);
+          vec3 Hs = normalize(Ls + V);
+          float specS = pow(max(dot(N, Hs), 0.0), 140.0) * smoothstep(-0.05, 0.15, uSunDir.y) * (1.0 - 0.85 * uEclipseDark);
+          col += vec3(1.0, 0.94, 0.78) * specS * 1.6;
+        }
+
+        // Moon specular shimmer (turns copper-red during Lunar Eclipse!)
+        if (uMoonDir.y > -0.05 && effectiveDay < 0.75) {
+          vec3 Lm = normalize(uMoonDir);
+          vec3 Hm = normalize(Lm + V);
+          float specM = pow(max(dot(N, Hm), 0.0), 90.0) * smoothstep(-0.05, 0.15, uMoonDir.y) * (1.0 - effectiveDay);
+          vec3 moonSpecCol = mix(vec3(0.75, 0.86, 1.0) * (0.2 + 0.8 * uMoonIllum), vec3(0.85, 0.24, 0.1), uLunarEclipse);
+          col += moonSpecCol * specM * 1.1;
+        }
+
+        // Aerated white surf foam along shoreline & wave crests
+        float foamTex = 0.65 + 0.35 * sin(vWorldPos.z * 3.8 + uTime * 2.1) * cos(vWorldPos.x * 4.2 - uTime * 1.7);
+        float foamMask = smoothstep(0.32, 0.86, vFoam * foamTex);
+        vec3 foamCol = mix(vec3(0.35, 0.45, 0.56), vec3(0.94, 0.98, 1.0), 0.35 + 0.65 * effectiveDay);
+        col = mix(col, foamCol, foamMask * 0.88);
+
+        float edgeAlpha = smoothstep(-0.04, 0.16, vDepth);
+        float alpha = mix(0.82, 0.96, 1.0 - shallow * 0.45) * edgeAlpha;
+        gl_FragColor = vec4(col, clamp(alpha + foamMask * 0.3, 0.0, 0.98));
+      }
+    `
+  });
+
+  const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+  coastalScene.add(oceanMesh);
+
+  /* =========================================================================
+     7. MOON PHASE VIEWER WIDGET (2D SPHERICAL CANVAS RENDERER)
+     ========================================================================= */
+  const phaseCanvas = document.getElementById('moon-phase-canvas');
+  const phaseCtx = phaseCanvas.getContext('2d');
+  const phaseImgData = phaseCtx.createImageData(phaseCanvas.width, phaseCanvas.height);
+
+  // Sample moon texture pixels once for fast phase rendering
+  const moonTexCtx = moonAssets.canvas.getContext('2d');
+  const moonTexPixels = moonTexCtx.getImageData(0, 0, moonAssets.canvas.width, moonAssets.canvas.height).data;
+  const moonTexW = moonAssets.canvas.width;
+  const moonTexH = moonAssets.canvas.height;
+
+  let lastPhaseRenderKey = '';
+
+  function renderMoonPhaseWidget(signedPhaseDeg, lunarEclipseIntensity) {
+    const key = `${signedPhaseDeg.toFixed(1)}_${lunarEclipseIntensity.toFixed(2)}`;
+    if (key === lastPhaseRenderKey) return;
+    lastPhaseRenderKey = key;
+
+    const w = phaseCanvas.width;
+    const h = phaseCanvas.height;
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const R = w * 0.44;
+
+    // Illumination direction vector in viewer coordinates:
+    // At signedPhase = 0° (New Moon), Sun is behind Moon -> sunVec = (0, 0, -1)
+    // At 90° (First Quarter), right half lit -> sunVec = (+1, 0, 0)
+    // At 180° (Full Moon), front lit -> sunVec = (0, 0, +1)
+    // At 270° (Third Quarter), left half lit -> sunVec = (-1, 0, 0)
+    const phRad = signedPhaseDeg * DEG2RAD;
+    const sx = Math.sin(phRad);
+    const sz = -Math.cos(phRad);
+
+    const data = phaseImgData.data;
+
+    for (let py = 0; py < h; py++) {
+      const ny = -(py - cy) / R;
+      for (let px = 0; px < w; px++) {
+        const nx = (px - cx) / R;
+        const r2 = nx * nx + ny * ny;
+        const idx = (py * w + px) * 4;
+
+        if (r2 > 1.0) {
+          data[idx] = 2; data[idx + 1] = 4; data[idx + 2] = 11; data[idx + 3] = 255;
+          continue;
+        }
+
+        const nz = Math.sqrt(1.0 - r2);
+        // Map sphere normal to Moon texture UV (near-side centered)
+        const u = 0.5 + Math.atan2(nx, nz) / (Math.PI * 2);
+        const v = 0.5 - Math.asin(THREE.MathUtils.clamp(ny, -1, 1)) / Math.PI;
+        const tx = Math.min(moonTexW - 1, Math.max(0, Math.floor(u * moonTexW)));
+        const ty = Math.min(moonTexH - 1, Math.max(0, Math.floor(v * moonTexH)));
+        const tidx = (ty * moonTexW + tx) * 4;
+
+        const mr = moonTexPixels[tidx];
+        const mg = moonTexPixels[tidx + 1];
+        const mb = moonTexPixels[tidx + 2];
+
+        const ndotl = Math.max(0, nx * sx + nz * sz);
+        const lit = 0.045 + Math.pow(ndotl, 0.85) * 1.05;
+
+        // Copper-red Blood Moon blend during Lunar Eclipse
+        const bloodR = mr * (0.85 + 0.35 * ndotl);
+        const bloodG = mg * 0.23;
+        const bloodB = mb * 0.08;
+
+        const r = THREE.MathUtils.lerp(mr * lit, bloodR, lunarEclipseIntensity);
+        const g = THREE.MathUtils.lerp(mg * lit, bloodG, lunarEclipseIntensity);
+        const b = THREE.MathUtils.lerp(mb * lit, bloodB, lunarEclipseIntensity);
+
+        // Smooth anti-aliased edge
+        const edge = THREE.MathUtils.smoothstep(1.0 - Math.sqrt(r2), 0.0, 0.03);
+        data[idx] = Math.round(r * edge + 2 * (1 - edge));
+        data[idx + 1] = Math.round(g * edge + 4 * (1 - edge));
+        data[idx + 2] = Math.round(b * edge + 11 * (1 - edge));
+        data[idx + 3] = 255;
+      }
+    }
+    phaseCtx.putImageData(phaseImgData, 0, 0);
+  }
+
+  /* =========================================================================
+     8. PRESETS & SMOOTH CELESTIAL ANIMATION TWEENING
+     ========================================================================= */
+  const presetBtns = document.querySelectorAll('.preset-btn');
+
+  function clearActivePresetUI() {
+    presetBtns.forEach((b) => b.classList.remove('active-preset'));
+  }
+
+  function triggerPreset(name) {
+    clearActivePresetUI();
+    const btn = document.querySelector(`.preset-btn[data-preset="${name}"]`);
+    if (btn) btn.classList.add('active-preset');
+
+    // Pause auto-simulation so user can inspect the exact preset alignment
+    setPlaying(false);
+
+    const target = {
+      sunAngle: state.sunAngle,
+      moonAngle: state.moonAngle,
+      moonTilt: state.moonTilt,
+      moonDist: state.moonDist,
+      earthRotation: state.earthRotation
+    };
+
+    const perigeeDist = state.perigeeOption ? MOON_DIST_MIN : MOON_DIST_MEAN;
+
+    switch (name) {
+      case 'high':
+        // Align coastline pin directly under Moon's primary tidal bulge
+        target.earthRotation = normAngle360(-state.moonAngle);
+        break;
+      case 'low':
+        // Rotate coastline pin 90° away from Moon's tidal bulge
+        target.earthRotation = normAngle360(-state.moonAngle + 90);
+        break;
+      case 'spring':
+        // Straight New Moon alignment (non-eclipsed slight tilt unless 0°) + High Tide pin
+        target.moonAngle = state.sunAngle;
+        target.moonTilt = 2.8;
+        target.moonDist = state.perigeeOption ? MOON_DIST_MIN : state.moonDist;
+        target.earthRotation = normAngle360(-target.moonAngle);
+        break;
+      case 'neap':
+        // 90° Quarter Moon + pin under Moon bulge so reduced Neap High Tide is clear
+        target.moonAngle = normAngle360(state.sunAngle + 90);
+        target.moonTilt = 0.0;
+        target.earthRotation = normAngle360(-target.moonAngle);
+        break;
+      case 'solarEclipse':
+        // Exact 3D Sun-Moon-Earth alignment (0° tilt) + pin directly under Solar Eclipse umbra
+        target.moonAngle = state.sunAngle;
+        target.moonTilt = 0.0;
+        target.moonDist = perigeeDist;
+        target.earthRotation = normAngle360(-target.moonAngle);
+        break;
+      case 'lunarEclipse':
+        // Exact 3D Sun-Earth-Moon alignment (180°, 0° tilt) + pin facing Midnight Blood Moon
+        target.moonAngle = normAngle360(state.sunAngle + 180);
+        target.moonTilt = 0.0;
+        target.moonDist = perigeeDist;
+        target.earthRotation = normAngle360(-target.moonAngle);
+        break;
+    }
+
+    presetTween = {
+      startTime: performance.now(),
+      duration: 850,
+      from: {
+        sunAngle: state.sunAngle,
+        moonAngle: state.moonAngle,
+        moonTilt: state.moonTilt,
+        moonDist: state.moonDist,
+        earthRotation: state.earthRotation
+      },
+      to: target
+    };
+  }
+
+  presetBtns.forEach((btn) => {
+    btn.addEventListener('click', () => triggerPreset(btn.dataset.preset));
+  });
+
+  /* =========================================================================
+     9. UI CONTROLS, VIEW MODES, SPLITTER & COLLAPSIBLE PANELS
+     ========================================================================= */
+  const rngMoonAngle = document.getElementById('rng-moon-angle');
+  const rngMoonTilt = document.getElementById('rng-moon-tilt');
+  const rngMoonDist = document.getElementById('rng-moon-dist');
+  const rngSunAngle = document.getElementById('rng-sun-angle');
+  const rngEarthRot = document.getElementById('rng-earth-rot');
+  const rngSpeed = document.getElementById('rng-speed');
+
+  const valMoonAngle = document.getElementById('val-moon-angle');
+  const valMoonTilt = document.getElementById('val-moon-tilt');
+  const valMoonDist = document.getElementById('val-moon-dist');
+  const valSunAngle = document.getElementById('val-sun-angle');
+  const valEarthRot = document.getElementById('val-earth-rot');
+  const valSpeed = document.getElementById('val-speed');
+
+  const chkPerigee = document.getElementById('chk-perigee');
+  const perigeeLabel = document.getElementById('perigee-label');
+  const btnPlay = document.getElementById('btn-play');
+
+  function setPlaying(play) {
+    state.playing = play;
+    if (play) {
+      btnPlay.innerHTML = '&#10074;&#10074; Pause';
+      btnPlay.classList.remove('paused');
+    } else {
+      btnPlay.innerHTML = '&#9654; Play';
+      btnPlay.classList.add('paused');
+    }
+  }
+
+  btnPlay.addEventListener('click', () => setPlaying(!state.playing));
+
+  rngSpeed.addEventListener('input', () => {
+    state.speed = parseFloat(rngSpeed.value);
+    valSpeed.textContent = state.speed.toFixed(1) + 'x';
+  });
+
+  function syncSlidersFromState() {
+    rngMoonAngle.value = state.moonAngle;
+    rngMoonTilt.value = state.moonTilt;
+    rngMoonDist.value = state.moonDist;
+    rngSunAngle.value = state.sunAngle;
+    rngEarthRot.value = state.earthRotation;
+
+    valMoonAngle.textContent = state.moonAngle.toFixed(1) + '°';
+    valMoonTilt.textContent = (state.moonTilt > 0 ? '+' : '') + state.moonTilt.toFixed(1) + '°';
+    valSunAngle.textContent = state.sunAngle.toFixed(1) + '°';
+    valEarthRot.textContent = state.earthRotation.toFixed(1) + '°';
+
+    const dNorm = (state.moonDist - MOON_DIST_MIN) / (MOON_DIST_MAX - MOON_DIST_MIN);
+    const km = Math.round(THREE.MathUtils.lerp(356500, 406700, dNorm));
+    valMoonDist.textContent = km.toLocaleString() + ' km';
+  }
+
+  function bindSlider(el, key, isAngle) {
+    el.addEventListener('input', () => {
+      presetTween = null;
+      clearActivePresetUI();
+      const v = parseFloat(el.value);
+      state[key] = isAngle ? normAngle360(v) : v;
+      if (key === 'moonDist') {
+        const isAtPerigee = state.moonDist <= MOON_DIST_MIN + 0.15;
+        state.perigeeOption = isAtPerigee;
+        chkPerigee.checked = isAtPerigee;
+        perigeeLabel.classList.toggle('checked', isAtPerigee);
+      }
+      syncSlidersFromState();
+    });
+  }
+
+  bindSlider(rngMoonAngle, 'moonAngle', true);
+  bindSlider(rngMoonTilt, 'moonTilt', false);
+  bindSlider(rngMoonDist, 'moonDist', false);
+  bindSlider(rngSunAngle, 'sunAngle', true);
+  bindSlider(rngEarthRot, 'earthRotation', true);
+
+  document.getElementById('btn-zero-tilt').addEventListener('click', () => {
+    presetTween = null;
+    state.moonTilt = 0.0;
+    syncSlidersFromState();
+  });
+
+  chkPerigee.addEventListener('change', () => {
+    presetTween = null;
+    state.perigeeOption = chkPerigee.checked;
+    perigeeLabel.classList.toggle('checked', state.perigeeOption);
+    state.moonDist = state.perigeeOption ? MOON_DIST_MIN : MOON_DIST_MEAN;
+    syncSlidersFromState();
+  });
+
+  // View Mode Switching (Split / Space / Coastal)
+  const workspaceEl = document.getElementById('workspace');
+  const paneSpace = document.getElementById('pane-space');
+  const paneCoastal = document.getElementById('pane-coastal');
+  const splitterEl = document.getElementById('splitter');
+  const modeBtns = document.querySelectorAll('.seg-btn[data-mode]');
+  const btnExpandSpace = document.getElementById('btn-expand-space');
+  const btnExpandCoastal = document.getElementById('btn-expand-coastal');
+
+  function setViewMode(mode) {
+    state.viewMode = mode;
+    modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+
+    // Reset explicit flex-basis when toggling
+    paneSpace.style.flexBasis = '';
+    paneCoastal.style.flexBasis = '';
+
+    if (mode === 'split') {
+      workspaceEl.classList.add('split-mode');
+      paneSpace.classList.remove('hidden', 'full');
+      paneCoastal.classList.remove('hidden', 'full');
+      splitterEl.classList.remove('hidden');
+      btnExpandSpace.innerHTML = '&#x26F6; Full Screen';
+      btnExpandCoastal.innerHTML = '&#x26F6; Full Screen';
+    } else if (mode === 'space') {
+      workspaceEl.classList.remove('split-mode');
+      paneSpace.classList.remove('hidden');
+      paneSpace.classList.add('full');
+      paneCoastal.classList.add('hidden');
+      paneCoastal.classList.remove('full');
+      splitterEl.classList.add('hidden');
+      btnExpandSpace.innerHTML = '&#x2750; Split View';
+    } else {
+      workspaceEl.classList.remove('split-mode');
+      paneCoastal.classList.remove('hidden');
+      paneCoastal.classList.add('full');
+      paneSpace.classList.add('hidden');
+      paneSpace.classList.remove('full');
+      splitterEl.classList.add('hidden');
+      btnExpandCoastal.innerHTML = '&#x2750; Split View';
+    }
+
+    requestAnimationFrame(handleResize);
+  }
+
+  modeBtns.forEach((b) => b.addEventListener('click', () => setViewMode(b.dataset.mode)));
+  btnExpandSpace.addEventListener('click', () => setViewMode(state.viewMode === 'space' ? 'split' : 'space'));
+  btnExpandCoastal.addEventListener('click', () => setViewMode(state.viewMode === 'coastal' ? 'split' : 'coastal'));
+
+  // Draggable Split Divider
+  let splitting = false;
+  splitterEl.addEventListener('pointerdown', (e) => {
+    splitting = true;
+    splitterEl.classList.add('dragging');
+    splitterEl.setPointerCapture(e.pointerId);
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!splitting || state.viewMode !== 'split') return;
+    const rect = workspaceEl.getBoundingClientRect();
+    const isCol = window.innerWidth <= 820;
+    const ratio = isCol
+      ? THREE.MathUtils.clamp((e.clientY - rect.top) / rect.height, 0.22, 0.78)
+      : THREE.MathUtils.clamp((e.clientX - rect.left) / rect.width, 0.22, 0.78);
+    paneSpace.style.flexBasis = (ratio * 100).toFixed(2) + '%';
+    paneCoastal.style.flexBasis = ((1 - ratio) * 100).toFixed(2) + '%';
+    handleResize();
+  });
+  window.addEventListener('pointerup', () => {
+    if (splitting) {
+      splitting = false;
+      splitterEl.classList.remove('dragging');
+    }
+  });
+
+  // Collapsible Panels
+  const panelControls = document.getElementById('panel-controls');
+  const panelTelemetry = document.getElementById('panel-telemetry');
+  document.getElementById('toggle-controls').addEventListener('click', () => {
+    panelControls.classList.toggle('collapsed');
+  });
+  document.getElementById('toggle-telemetry').addEventListener('click', () => {
+    panelTelemetry.classList.toggle('collapsed');
+  });
+
+  // Auto-collapse side panels on narrow screens initially for clean viewports
+  if (window.innerWidth <= 920) {
+    panelControls.classList.add('collapsed');
+    panelTelemetry.classList.add('collapsed');
+  }
+
+  /* =========================================================================
+     10. RESIZE HANDLING
+     ========================================================================= */
+  function resizeViewport(host, renderer, camera) {
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (w > 0 && h > 0) {
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+  }
+
+  function handleResize() {
+    if (state.viewMode !== 'coastal') resizeViewport(hostSpace, spaceRenderer, spaceCamera);
+    if (state.viewMode !== 'space') resizeViewport(hostCoastal, coastalRenderer, coastalCamera);
+  }
+
+  window.addEventListener('resize', handleResize);
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(handleResize);
+    ro.observe(hostSpace);
+    ro.observe(hostCoastal);
+  }
+
+  /* =========================================================================
+     11. HUD UPDATE & 3D SCENE SYNCHRONIZATION
+     ========================================================================= */
+  const hudAlert = document.getElementById('eclipse-alert');
+  const hudPhaseName = document.getElementById('hud-phase-name');
+  const hudPhaseIllum = document.getElementById('hud-phase-illum');
+  const hudDistLabel = document.getElementById('hud-dist-label');
+  const hudTideState = document.getElementById('hud-tide-state');
+  const hudTideType = document.getElementById('hud-tide-type');
+  const hudSemAngle = document.getElementById('hud-sem-angle');
+  const hudWaterLevel = document.getElementById('hud-water-level');
+  const hudLevelBar = document.getElementById('hud-level-bar');
+  const hudWaveSurge = document.getElementById('hud-wave-surge');
+  const hudExplanation = document.getElementById('hud-explanation');
+  const coastalPillLevel = document.getElementById('coastal-pill-level');
+
+  function updateForceVector(vecObj, targetPos, scaleDist, strengthNorm) {
+    const dir = targetPos.clone().normalize();
+    const start = dir.clone().multiplyScalar(EARTH_RADIUS * 1.38);
+    const end = dir.clone().multiplyScalar(Math.min(targetPos.length() - 1.2, scaleDist));
+
+    const posAttr = vecObj.line.geometry.attributes.position;
+    posAttr.setXYZ(0, start.x, start.y, start.z);
+    posAttr.setXYZ(1, end.x, end.y, end.z);
+    posAttr.needsUpdate = true;
+
+    vecObj.cone.position.copy(end);
+    vecObj.cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    const s = 0.8 + 0.45 * strengthNorm;
+    vecObj.cone.scale.set(s, s, s);
+    vecObj.mat.opacity = 0.52 + 0.4 * strengthNorm;
+  }
+
+  function updateScenesAndHUD(sim, elapsed) {
+    /* --- Interface 1 Updates --- */
+    sunGroup.position.copy(sim.sunPos);
+    sunUniforms.uTime.value = elapsed;
+
+    moonGroup.position.copy(sim.moonPos);
+    // Tidally lock Moon toward Earth
+    moonMesh.lookAt(0, 0, 0);
+
+    // Earth spin & clouds
+    earthMesh.rotation.y = state.earthRotation * DEG2RAD;
+    cloudMesh.rotation.y = elapsed * 0.015;
+
+    // Pulse coastal pin beacon
+    const pulse = 1.0 + 0.18 * Math.sin(elapsed * 4.2);
+    pinRing.scale.set(pulse, pulse, pulse);
+    pinHead.scale.set(0.95 + 0.1 * Math.sin(elapsed * 4.2), 0.95 + 0.1 * Math.sin(elapsed * 4.2), 0.95 + 0.1 * Math.sin(elapsed * 4.2));
+
+    // Update Earth & Moon Shader Uniforms
+    earthUniforms.uSunPos.value.copy(sim.sunPos);
+    earthUniforms.uMoonPos.value.copy(sim.moonPos);
+    earthUniforms.uTime.value = elapsed;
+
+    moonUniforms.uSunPos.value.copy(sim.sunPos);
+
+    // Update 3D Tidal Bulge Uniforms (visually clear proportions)
+    bulgeUniforms.uMoonDir.value.copy(sim.moonDir);
+    bulgeUniforms.uSunDir.value.copy(sim.sunDir);
+    bulgeUniforms.uMoonAmp.value = 0.34 * sim.lunarTideFactor;
+    bulgeUniforms.uSunAmp.value = 0.155;
+    bulgeUniforms.uTime.value = elapsed;
+
+    // Update Moon Orbital Ring tilt & radius
+    moonOrbitGroup.scale.setScalar(state.moonDist);
+    moonOrbitGroup.rotation.set(0, 0, 0);
+    moonOrbitGroup.rotateY(-state.sunAngle * DEG2RAD);
+    moonOrbitGroup.rotateZ((state.moonTilt * TILT_VISUAL_GAIN) * DEG2RAD);
+
+    // Update Gravitational Force Vectors
+    const moonPullNorm = THREE.MathUtils.clamp((sim.lunarTideFactor - 0.84) / 0.42, 0, 1);
+    updateForceVector(moonForceVec, sim.moonPos, state.moonDist - 1.0, moonPullNorm);
+    updateForceVector(sunForceVec, sim.sunPos, 17.5, 0.55);
+
+    // Update 3D Eclipse Shadow Cones
+    if (sim.solarEclipseIntensity > 0.08) {
+      const coneLen = state.moonDist + EARTH_RADIUS * 0.4;
+      const dirAwayFromSun = sim.moonPos.clone().sub(sim.sunPos).normalize();
+      solarShadowCone.visible = true;
+      solarShadowCone.scale.set(1, coneLen, 1);
+      solarShadowCone.position.copy(sim.moonPos).addScaledVector(dirAwayFromSun, coneLen * 0.5);
+      solarShadowCone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dirAwayFromSun);
+      solarShadowCone.material.opacity = sim.solarEclipseIntensity * 0.42;
+    } else {
+      solarShadowCone.visible = false;
+    }
+
+    if (sim.lunarEclipseIntensity > 0.08) {
+      const coneLen = state.moonDist + 2.5;
+      const dirAwayFromSun = sim.sunDir.clone().negate();
+      lunarShadowCone.visible = true;
+      lunarShadowCone.scale.set(1, coneLen, 1);
+      lunarShadowCone.position.copy(dirAwayFromSun).multiplyScalar(coneLen * 0.5);
+      lunarShadowCone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dirAwayFromSun);
+      lunarShadowCone.material.opacity = sim.lunarEclipseIntensity * 0.36;
+    } else {
+      lunarShadowCone.visible = false;
+    }
+
+    /* --- Interface 2 (Coastal Ocean) Updates --- */
+    const coastalSunVec = new THREE.Vector3(sim.localSunEast, sim.localSunUp, 0.0).normalize();
+    const coastalMoonVec = new THREE.Vector3(sim.localMoonEast, sim.localMoonUp, -sim.localMoonNorth).normalize();
+
+    // Solar eclipse darkens coastal sky most dramatically when the sun is up at this coastline
+    const coastalSolarDark = sim.solarEclipseIntensity * THREE.MathUtils.smoothstep(sim.localSunUp, -0.05, 0.25);
+
+    skyUniforms.uSunDir.value.copy(coastalSunVec);
+    skyUniforms.uMoonDir.value.copy(coastalMoonVec);
+    skyUniforms.uMoonIllum.value = sim.illuminationPct / 100.0;
+    skyUniforms.uEclipseDark.value = coastalSolarDark;
+    skyUniforms.uLunarEclipse.value = sim.lunarEclipseIntensity;
+    skyUniforms.uTime.value = elapsed;
+
+    terrainUniforms.uTideHeight.value = sim.waterLevelMeters;
+    terrainUniforms.uSunDir.value.copy(coastalSunVec);
+    terrainUniforms.uEclipseDark.value = coastalSolarDark;
+    terrainUniforms.uTime.value = elapsed;
+
+    oceanUniforms.uTime.value = elapsed;
+    oceanUniforms.uTideHeight.value = sim.waterLevelMeters;
+    oceanUniforms.uWaveAmp.value = sim.waveSurgeMeters;
+    oceanUniforms.uSunDir.value.copy(coastalSunVec);
+    oceanUniforms.uMoonDir.value.copy(coastalMoonVec);
+    oceanUniforms.uMoonIllum.value = sim.illuminationPct / 100.0;
+    oceanUniforms.uEclipseDark.value = coastalSolarDark;
+    oceanUniforms.uLunarEclipse.value = sim.lunarEclipseIntensity;
+
+    // Update Coastal Directional & Pier Lantern Lighting
+    coastalSunLight.position.copy(coastalSunVec).multiplyScalar(25);
+    const dayAmount = THREE.MathUtils.smoothstep(sim.localSunUp, -0.15, 0.28) * (1.0 - 0.72 * coastalSolarDark);
+    coastalSunLight.intensity = 0.25 + 1.25 * dayAmount;
+    coastalAmbient.intensity = 0.32 + 0.55 * dayAmount;
+    pierLight.intensity = THREE.MathUtils.lerp(2.4, 0.15, dayAmount);
+
+    // Update Tide-Gauge Sliding Water Level Collar
+    const clampedGaugeY = THREE.MathUtils.clamp(sim.waterLevelMeters, gaugeData.minM + 0.08, gaugeData.maxM - 0.08);
+    gaugeLevelRing.position.y = clampedGaugeY;
+
+    /* --- HUD & Moon Phase Viewer Updates --- */
+    renderMoonPhaseWidget(sim.signedPhase, sim.lunarEclipseIntensity);
+
+    if (sim.isSolarEclipse) {
+      hudAlert.className = 'solar';
+      hudAlert.innerHTML = '&#9888; PEAK SPRING TIDE &mdash; TOTAL SOLAR ECLIPSE!';
+    } else if (sim.isLunarEclipse) {
+      hudAlert.className = 'lunar';
+      hudAlert.innerHTML = '&#9888; MAX SPRING TIDE &mdash; BLOOD MOON ECLIPSE!';
+    } else {
+      hudAlert.className = '';
+      hudAlert.innerHTML = '';
+    }
+
+    hudPhaseName.textContent = sim.isLunarEclipse ? 'Full (Blood Moon)' : sim.phaseName;
+    hudPhaseIllum.textContent = `${sim.illuminationPct.toFixed(0)}% Illuminated`;
+    const distTag = sim.isPerigee ? 'Perigee (Supermoon)' : (sim.isApogee ? 'Apogee (Micromoon)' : 'Mean Orbit');
+    hudDistLabel.textContent = `${distTag} (${Math.round(sim.moonDistKm).toLocaleString()} km)`;
+
+    hudTideState.textContent = sim.tideState;
+    hudTideState.className = `stat-value ${sim.tideStateClass}`;
+    hudTideType.textContent = sim.tideType;
+
+    let alignDesc = '';
+    if (sim.semAngle3D < 8 || sim.semAngle3D > 172) alignDesc = ' (Syzygy)';
+    else if (sim.semAngle3D > 82 && sim.semAngle3D < 98) alignDesc = ' (Quadrature)';
+    hudSemAngle.textContent = `${sim.semAngle3D.toFixed(1)}°${alignDesc}`;
+
+    const levelStr = `${sim.waterLevelMeters >= 0 ? '+' : ''}${sim.waterLevelMeters.toFixed(2)} m`;
+    hudWaterLevel.textContent = levelStr;
+    coastalPillLevel.textContent = levelStr;
+
+    // Bar spans -1.5m to +2.5m (total 4.0m)
+    const barPct = THREE.MathUtils.clamp(((sim.waterLevelMeters + 1.5) / 4.0) * 100, 2, 100);
+    hudLevelBar.style.width = barPct.toFixed(1) + '%';
+    hudWaveSurge.textContent = `${sim.waveSurgeMeters.toFixed(2)} m`;
+    hudExplanation.textContent = sim.explanation;
+  }
+
+  /* =========================================================================
+     12. MAIN 60 FPS ANIMATION LOOP
+     ========================================================================= */
+  syncSlidersFromState();
+  handleResize();
+
+  let lastTime = performance.now();
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+
+    // Smooth Preset Tweening
+    if (presetTween) {
+      const tRaw = Math.min((now - presetTween.startTime) / presetTween.duration, 1.0);
+      const t = tRaw < 0.5 ? 4 * tRaw * tRaw * tRaw : 1 - Math.pow(-2 * tRaw + 2, 3) / 2;
+
+      state.sunAngle = normAngle360(presetTween.from.sunAngle + shortestAngleDelta(presetTween.from.sunAngle, presetTween.to.sunAngle) * t);
+      state.moonAngle = normAngle360(presetTween.from.moonAngle + shortestAngleDelta(presetTween.from.moonAngle, presetTween.to.moonAngle) * t);
+      state.earthRotation = normAngle360(presetTween.from.earthRotation + shortestAngleDelta(presetTween.from.earthRotation, presetTween.to.earthRotation) * t);
+      state.moonTilt = THREE.MathUtils.lerp(presetTween.from.moonTilt, presetTween.to.moonTilt, t);
+      state.moonDist = THREE.MathUtils.lerp(presetTween.from.moonDist, presetTween.to.moonDist, t);
+
+      syncSlidersFromState();
+      if (tRaw >= 1.0) presetTween = null;
+    } else if (state.playing && !activeDragBody) {
+      // Realistic relative orbital speeds (Earth spins fastest, Moon orbits moderately, Sun drifts slowly)
+      state.earthRotation = normAngle360(state.earthRotation + dt * 28.0 * state.speed);
+      state.moonAngle = normAngle360(state.moonAngle + dt * 4.5 * state.speed);
+      state.sunAngle = normAngle360(state.sunAngle + dt * 0.37 * state.speed);
+      syncSlidersFromState();
+    }
+
+    state.simTime += dt * (0.85 + 0.35 * state.speed);
+
+    const sim = computeSimulationState();
+    updateScenesAndHUD(sim, state.simTime);
+
+    if (state.viewMode !== 'coastal') {
+      spaceControls.update();
+      spaceRenderer.render(spaceScene, spaceCamera);
+    }
+    if (state.viewMode !== 'space') {
+      coastalControls.update();
+      coastalRenderer.render(coastalScene, coastalCamera);
+    }
+  }
+
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
